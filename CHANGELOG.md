@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [9.6.0] - 2026-12-01
+
+_Stable release based on [9.6.0-rc.1]._
+
+## [9.6.0-rc.1] - 2026-12-01
+
+### Changed
+
+- Supports laravel-common 11.
+
 ## [9.5.0] - 2026-11-26
 
 _Stable release based on [9.5.0-rc.1]._
@@ -1188,6 +1198,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[9.6.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.5.0...v9.6.0
+[9.6.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v9.5.0
 [9.5.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.4.0...v9.5.0
 [9.5.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v9.4.0
 [9.4.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.3.1...v9.4.0
