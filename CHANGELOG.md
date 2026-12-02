@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Supports laravel-common 11.
+
 ## [9.5.0] - 2026-11-26
 
 _Stable release based on [9.5.0-rc.1]._
