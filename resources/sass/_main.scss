@@ -610,6 +610,12 @@ $notice-max-width: 28em !default;
             vertical-align: bottom;
         }
 
+        // The statistics toggle is not printed, so neither is the room kept for it
+        .grid-header-cell--stats {
+            position: static;
+            padding-right: 0.75rem;
+        }
+
         // Each column of a group has a cell of its own and the rule runs under all of them;
         // the label, taken out of the flow, runs on over the group's other cells.
         .grid-header-group {

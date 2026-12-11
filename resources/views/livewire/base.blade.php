@@ -23,7 +23,7 @@
                         @foreach ($viewAttributes as $column => $trans)
                             @php $rawValue = $this->itemValueRaw($row, $column); @endphp
                             <dt>{{ $trans }}</dt>
-                            <dd @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif>{!! $this->itemValue($row, $column) ?: '-' !!}</dd>
+                            <dd @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif>{!! $this->itemValue($row, $column) ? $this->itemHtml($row, $column) : '-' !!}</dd>
                         @endforeach
                     </dl>
                 @endforeach

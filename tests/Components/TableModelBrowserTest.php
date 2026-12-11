@@ -614,6 +614,86 @@ class TableModelBrowserTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'class="grid-group"'));
         $this->assertSame(2, substr_count($html, 'data-raw="&quot;&lt;i&gt;"'));
+        // A value without a formatter is text, shown and read out escaped
+        $this->assertSame(1, substr_count($html, '<span>&quot;&lt;i&gt;</span>'));
+        $this->assertSame(1, substr_count($html, '<span class="visually-hidden">&quot;&lt;i&gt;</span>'));
+        $this->assertStringNotContainsString('"<i>', $html);
+    }
+
+    public function test_a_group_split_by_the_page_shows_its_value_again()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams(['perPage' => 3]));
+        // Anna, Anna, Bob
+        $html = $this->markup($component);
+        $this->assertSame(2, substr_count($html, 'class="grid-group'));
+        $this->assertSame(1, substr_count($html, '<span>Bob</span>'));
+
+        // Bob, Bob, Cyril: the rest of Bob's group starts with his name
+        $html = $this->markup($component->call('nextPage'));
+        $this->assertSame(2, substr_count($html, 'class="grid-group'));
+        $this->assertSame(1, substr_count($html, '<span>Bob</span>'));
+        $this->assertSame(1, substr_count($html, '<span class="visually-hidden">Bob</span>'));
+        $this->assertSame(1, substr_count($html, '<span>Cyril</span>'));
+    }
+
+    public function test_rows_are_banded_by_light_dark_step_when_not_grouped()
+    {
+        $this->createNameRuns();
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, $this->groupedParams(['groupBy' => '', 'lightDarkStep' => 2])));
+        // Rows 0 and 1 dark, 2 and 3 light, 4 and 5 dark
+        $this->assertSame(2, substr_count($html, 'grid-row grid-row-light'));
+        $this->assertMatchesRegularExpression('#^(?:.*?class="grid-row"){2}.*?class="grid-row grid-row-light".*?class="grid-row grid-row-light".*?class="grid-row".*?class="grid-row"#s', $html);
+    }
+
+    public function test_rows_are_not_grouped_without_a_sort()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams(['defaultSortColumn' => '']));
+        $this->assertFalse($component->instance()->groupsRows());
+        $this->assertStringNotContainsString('grid-group', $this->markup($component));
+    }
+
+    public function test_group_column_must_be_a_column_of_the_table()
+    {
+        $this->expectException(ViewException::class);
+        $this->expectExceptionMessage("groupBy 'email' is not a column of the table.");
+
+        Livewire::test(TableModelBrowser::class, $this->groupedParams(['viewAttributes' => ['name' => 'Name'], 'groupBy' => 'email']));
+    }
+
+    public function test_row_and_column_classes_cannot_add_attributes()
+    {
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'rowClass' => 'rowClassWithAQuote',
+            'columnClasses' => ['name' => 'lane" onmouseover="alert(1)'],
+            'statsAttributes' => [],
+        ]));
+
+        $this->assertStringNotContainsString(' onclick="', $html);
+        $this->assertStringNotContainsString(' onmouseover="', $html);
+        $this->assertStringContainsString('class="grid-row x onclickyalert1"', $html);
+        $this->assertStringContainsString('class="grid-header-cell lane onmouseoveralert1"', $html);
+    }
+
+    public function test_extra_rows_cannot_be_set_by_the_browser()
+    {
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+        ]);
+
+        // Even when set on the server, the window stays within perPageMax
+        $component->instance()->extraRows = 10000000;
+        $this->assertSame(TableModelBrowser::PER_PAGE_MAX, $component->instance()->windowSize());
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set('extraRows', 10000000);
     }
 
     public function test_row_class_adds_the_classes_a_function_gives_a_row()

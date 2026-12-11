@@ -218,9 +218,9 @@
                                         role="cell"
                                         @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif
                                     ><span>@if ($repeated)<span class="visually-hidden">{!!
-                                        $this->itemValue($row, $column)
+                                        $this->itemHtml($row, $column)
                                     !!}</span>@else{!!
-                                        $this->itemValue($row, $column)
+                                        $this->itemHtml($row, $column)
                                     !!}@endif</span></div>
                                 @endforeach
                             </div>

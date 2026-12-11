@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - A table prints as a table whose header repeats on every page, without its controls; `perPageMax` lets an application put more rows on one page, e.g. all of them for printing.
 - A table has ARIA table roles, and its columns are sorted by keyboard.
 
+### Changed
+
+- `TableModelBrowser::mount()` takes the new `columnGroups`, `groupBy`, `rowClass` and `columnClasses` parameters; a subclass overriding it must accept them.
+- A table's header rows are wrapped in `.grid-head`, no longer a direct child of `.grid-table`; grouped rows are wrapped in `.grid-group`; a column's sort switch is a `<button class="grid-sort">` holding its label. Styles relying on the old structure may need updating.
+
+### Fixed
+
+- A value without a `formats` function is shown escaped, as text; an application that relied on its markup being rendered must give the column a `formats` function.
+- The browser can no longer grow a page beyond the page limit by setting the rows added by "load more" itself.
+- A table spread over the whole window prints in full.
+
 ## [9.6.0] - 2026-12-01
 
 _Stable release based on [9.6.0-rc.1]._

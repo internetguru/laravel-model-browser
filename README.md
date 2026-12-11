@@ -151,6 +151,8 @@ function rawUser(User $user): string
 
 Give such a column both functions: without them, the table and the export would show the model as JSON. The statistics count each related model as one value and show it through `formats`. Eager-load the relation.
 
+A value without a `formats` function is shown as text, escaped; give the column a `formats` function to show markup.
+
 ### `alignments`
 
 Column alignment settings (`start`, `end`, or `center`). Numeric values default to `end`, others to `start`:
@@ -281,7 +283,9 @@ A second header row above the column labels: group label => the column keys it s
 
 A column whose equal values in consecutive rows make one group: a `role="rowgroup"` element of class `grid-group` (`grid-group-light` every other group), whose first row has the class `grid-row--group-start`. The column's value is shown in the group's first row only; the other rows keep it as visually hidden text (`grid-cell--repeated`) for screen readers and the copy button. Grouped, the light and dark banding follows the groups instead of `lightDarkStep`.
 
-Rows are grouped only while they are sorted by `defaultSortColumn` or by the group column itself, in either direction; sorted by any other column, the table is a flat list again:
+The group column must be one of `viewAttributes`. Rows are compared by its raw value, the `rawFormats` one when the column has it, not by what is shown; give it a `rawFormats` function to group values that differ in their raw form but belong together, such as times of one day.
+
+Rows are grouped only while they are sorted by `defaultSortColumn` or by the group column itself, in either direction; sorted by any other column, or not sorted at all, the table is a flat list again:
 
 ```php
 groupBy="date"
@@ -290,7 +294,7 @@ defaultSortColumn="starts_at"
 
 #### `rowClass`
 
-The name of a function that gets a row (the model, `formats` applied) and returns extra classes for its row element: a global function, or a static method as `Class::method`. Mounting throws when it is not callable:
+The name of a function that gets a row (the model, `formats` applied) and returns extra classes for its row element: a global function, or a static method as `Class::method`. Mounting throws when it is not callable. Only letters, digits, `_`, `-` and spaces are kept of the classes, here and in `columnClasses`:
 
 ```php
 rowClass="App\Support\ReportRows::rowClass"

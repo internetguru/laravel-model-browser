@@ -16,7 +16,7 @@ Livewire lists of Eloquent models as a table or cards, with Gmail-style search, 
   - `statsTextAttributes`: columns of numeric-looking texts, such as order numbers, that get no numeric statistics
   - `perPageMax`: the most rows a page holds (150 by default); raise it with `perPage` to print every row
   - table only: `columnWidths`, `lightDarkStep`, `fullscreen` (the fullscreen switch; `model-browser.fullscreen` config for every table)
-  - table only: `columnGroups` (group label → column keys, a header row above the labels), `groupBy` (a column whose equal consecutive values form a banded row group, the value shown once; only while sorted by the default or the group column), `rowClass` (`Class::method` or function name: row → classes), `columnClasses` (column → classes on all its cells)
+  - table only: `columnGroups` (group label → column keys, a header row above the labels), `groupBy` (one of the columns; equal consecutive raw values form a banded row group, the value shown once; only while sorted by the default or the group column), `rowClass` (`Class::method` or function name: row → classes), `columnClasses` (column → classes on all its cells)
 - The table prints as a table whose header repeats on every page, without its controls.
 - Labels are translation calls in the view, such as `__('summary.created_at')`.
 
@@ -24,7 +24,7 @@ Livewire lists of Eloquent models as a table or cards, with Gmail-style search, 
 
 - `formats` and `rawFormats` map an attribute to the **name of a global function**, defined in the application's `app/Support/helpers.php`. Blade components cannot be used there.
 - The function is called as `fn($value, $item)`. `$item` is `null` when formatting a column statistic such as `SUM`, so a formatter must cope without the row; a value in the statistics' list of values gets a row it came from. It is **not called at all when the value is `null`**, so handle "empty" in the view's default rather than in the formatter.
-- A `formats` function returns HTML, echoed unescaped, so escape user data (`e()`). For a label, return `toLabelHtml()` or `Label::html()` from laravel-common.
+- A `formats` function returns HTML, echoed unescaped, so escape user data (`e()`). A value without a `formats` function is escaped, shown as text. For a label, return `toLabelHtml()` or `Label::html()` from laravel-common.
 - A `rawFormats` function returns the plain value used for sorting and the CSV export. Give one to every column whose `formats` output is markup, including cast enums, so sorting and exports stay plain text.
 - A column may name a to-one relation itself (`'author'`, `'payment.user'`); its value is then the related model, so one `formats` and one `rawFormats` function serve every column holding that kind of model. Always give such a column both, or it shows as JSON.
 

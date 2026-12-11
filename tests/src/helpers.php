@@ -37,3 +37,8 @@ function rowClassOfUser(User $user)
 {
     return str_starts_with($user->name, 'B') ? 'row-b' : '';
 }
+
+function rowClassWithAQuote(User $user)
+{
+    return 'x" onclick="y(\'alert(1)\')';
+}

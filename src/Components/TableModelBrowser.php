@@ -100,6 +100,9 @@ class TableModelBrowser extends BaseModelBrowser
         if ($rowClass !== '' && ! is_callable($rowClass)) {
             throw new InvalidArgumentException("rowClass '{$rowClass}' is not callable.");
         }
+        if ($groupBy !== '' && ! array_key_exists($groupBy, $this->viewAttributes)) {
+            throw new InvalidArgumentException("groupBy '{$groupBy}' is not a column of the table.");
+        }
         $this->columnGroups = $columnGroups;
         $this->groupBy = $groupBy;
         $this->rowClass = $rowClass;
@@ -144,7 +147,8 @@ class TableModelBrowser extends BaseModelBrowser
 
     /**
      * Rows are grouped only while they are sorted by the default sort column or by the
-     * group column itself; sorted by anything else, equal values are not next to each other.
+     * group column itself; sorted by anything else, or not at all, equal values need not
+     * be next to each other.
      */
     public function groupsRows(): bool
     {
@@ -153,7 +157,12 @@ class TableModelBrowser extends BaseModelBrowser
         }
         $sortColumn = $this->enableSort ? $this->getActiveSortColumn() : $this->defaultSortColumn;
 
-        return $sortColumn === '' || $sortColumn === $this->defaultSortColumn || $sortColumn === $this->groupBy;
+        // Without any sort the order is undefined, equal values need not be next to each other
+        if ($sortColumn === '') {
+            return false;
+        }
+
+        return $sortColumn === $this->defaultSortColumn || $sortColumn === $this->groupBy;
     }
 
     /**
@@ -189,12 +198,21 @@ class TableModelBrowser extends BaseModelBrowser
             return '';
         }
 
-        return trim((string) call_user_func($this->rowClass, $row));
+        return self::classTokens((string) call_user_func($this->rowClass, $row));
     }
 
     public function columnClass(string $column): string
     {
-        return $this->columnClasses[$column] ?? '';
+        return self::classTokens($this->columnClasses[$column] ?? '');
+    }
+
+    /**
+     * Class names only: the classes are printed in an attribute unescaped, and a class made
+     * of row data could otherwise close it and add attributes of its own.
+     */
+    protected static function classTokens(string $classes): string
+    {
+        return trim((string) preg_replace(['/[^\w\- ]+/u', '/ {2,}/'], ['', ' '], $classes));
     }
 
     /**

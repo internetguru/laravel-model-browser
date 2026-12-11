@@ -396,7 +396,10 @@ class BaseModelBrowser extends Component
      * Paging is deliberately unaffected by this: the previous/next buttons always move by
      * `perPage` and drop the extra rows, so a page is always the same size however much
      * was loaded into the one before it.
+     *
+     * Locked: only `loadMore()` grows it, within `perPageMax`.
      */
+    #[Locked]
     public int $extraRows = 0;
 
     #[Url(as: 'skip', except: 0)]
@@ -1827,7 +1830,7 @@ class BaseModelBrowser extends Component
      */
     public function windowSize(): int
     {
-        return $this->perPage + $this->extraRows;
+        return min($this->perPageMax, $this->perPage + $this->extraRows);
     }
 
     /**
@@ -2460,6 +2463,24 @@ class BaseModelBrowser extends Component
         }
 
         return Arr::get($item, $attribute);
+    }
+
+    /**
+     * The value of an attribute as HTML: a `formats` function's output as it is, since it
+     * returns markup, and any other value escaped.
+     *
+     * @param  Model  $item
+     * @param  string  $attribute
+     */
+    public function itemHtml($item, $attribute): string
+    {
+        if (isset($item->{"{$attribute}Formatted"})) {
+            return (string) $item->{"{$attribute}Formatted"};
+        }
+
+        $value = Arr::get($item, $attribute);
+
+        return $value === null ? '' : e($value);
     }
 
     /**

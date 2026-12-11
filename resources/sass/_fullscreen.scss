@@ -35,3 +35,17 @@
         display: none;
     }
 }
+
+// Spread over the window, the table would print only as much of it as one screen holds
+@media print {
+    .fullscreen--active {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+    }
+
+    body:has(.fullscreen--active) {
+        overflow: visible;
+    }
+}
