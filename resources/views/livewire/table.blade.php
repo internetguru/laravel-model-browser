@@ -51,7 +51,7 @@
                 class="grid-table"
                 role="table"
                 @if ($title) aria-label="{{ $title }}" @endif
-                style="grid-template-columns: {{ $this->generateGridColumns() }};"
+                style="--grid-columns: {{ $this->generateGridColumns() }};"
             >
                 <div class="grid-head" role="rowgroup">
                     {{--
@@ -69,7 +69,7 @@
                                         'grid-header-group--empty' => $groupCell['label'] === null,
                                     ])
                                     role="columnheader"
-                                    @if ($span > 1) aria-colspan="{{ $span }}" style="grid-column: span {{ $span }};" @endif
+                                    @if ($span > 1) aria-colspan="{{ $span }}" style="--group-span: {{ $span }};" @endif
                                 >@if ($groupCell['label'] !== null)<span class="grid-header-group-label">{{ $groupCell['label'] }}</span>@endif</div>
                                 @for ($i = 1; $i < $span; $i++)
                                     <div class="grid-header-group grid-header-group--continued" aria-hidden="true"></div>

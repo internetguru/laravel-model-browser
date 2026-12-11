@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - A value without a `formats` function is shown escaped, as text; an application that relied on its markup being rendered must give the column a `formats` function.
 - The browser can no longer grow a page beyond the page limit by setting the rows added by "load more" itself.
 - A table spread over the whole window prints in full.
+- Text and controls are no smaller than the base font size: the statistics icon is full size and the pagination buttons are no longer small.
+- The statistics icon of a list too long to count, and a disabled "load more", are readable instead of faded.
+- Sizes are in relative units instead of pixels, and the table's column layout and the card view are styled in Sass instead of inline styles.
 
 ## [9.6.0] - 2026-12-01
 

@@ -7,7 +7,8 @@ $notice-max-width: 28em !default;
     &-table {
         .grid-table {
             display: grid;
-            // Dynamic number of columns is handled in blade
+            // The columns are computed in the component and passed by the view
+            grid-template-columns: var(--grid-columns);
             width: 100%;
             border-collapse: collapse;
         }
@@ -37,6 +38,7 @@ $notice-max-width: 28em !default;
         }
 
         .grid-header-group {
+            grid-column: span var(--group-span, 1);
             min-width: 0;
             padding: 0.5rem 0.375rem 0;
             font-weight: 500;
@@ -51,7 +53,7 @@ $notice-max-width: 28em !default;
         .grid-header-group-label {
             display: block;
             padding-bottom: 0.25rem;
-            border-bottom: 2px solid #ced6e0;
+            border-bottom: medium solid #ced6e0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -72,8 +74,8 @@ $notice-max-width: 28em !default;
             cursor: pointer;
 
             &:focus-visible {
-                outline: 2px solid var(--bs-link-color, #0d6efd);
-                outline-offset: 2px;
+                outline: medium solid var(--bs-link-color, #0d6efd);
+                outline-offset: 0.125rem;
                 border-radius: 0.125rem;
             }
         }
@@ -252,9 +254,8 @@ $notice-max-width: 28em !default;
         }
 
         &__divider {
-            width: 1px;
             height: 1.5rem;
-            background: var(--bs-border-color, #dfe1e5);
+            border-inline-start: thin solid var(--bs-border-color, #dfe1e5);
             margin: 0 0.125rem;
             flex-shrink: 0;
         }
@@ -358,11 +359,11 @@ $notice-max-width: 28em !default;
         padding: 0;
         border: none;
         background: none;
-        font-size: 0.875em;
         cursor: pointer;
 
         // The colour says what opening it gives: grey until the statistics are loaded, blue
-        // once they are in, light grey when the list is too long to count them.
+        // once they are in, the same grey with a dashed outline when the list is too long to count them.
+        // Every state keeps at least 3:1 against the header, as an icon that carries meaning must.
         color: var(--bs-gray-600, #6c757d);
 
         &.active,
@@ -382,12 +383,14 @@ $notice-max-width: 28em !default;
         }
 
         &--unavailable {
-            color: var(--bs-gray-400, #ced4da);
+            color: var(--bs-gray-600, #6c757d);
+            outline: thin dashed currentColor;
+            outline-offset: -0.125rem;
 
             &.active,
             &:hover,
             &:focus-visible {
-                color: var(--bs-gray-600, #6c757d);
+                color: var(--bs-gray-900, #212529);
             }
         }
 
@@ -539,9 +542,11 @@ $notice-max-width: 28em !default;
         text-decoration: underline;
     }
 
+    // Disabled, the text stays readable: only the colour and the pointer change
     &:disabled {
-        opacity: 0.5;
+        color: var(--bs-body-color, #212529);
         text-decoration: none;
+        cursor: default;
     }
 }
 
@@ -621,7 +626,7 @@ $notice-max-width: 28em !default;
         .grid-header-group {
             position: relative;
             padding: 0.25rem 0;
-            border-bottom: 2px solid #ced6e0;
+            border-bottom: medium solid #ced6e0;
 
             &::after {
                 content: '\00a0';
@@ -647,4 +652,11 @@ $notice-max-width: 28em !default;
             -webkit-line-clamp: unset;
         }
     }
+}
+
+// One record of the card view
+.model-browser__card {
+    max-width: 25em;
+    margin: 0;
+    padding: 1em;
 }

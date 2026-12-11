@@ -487,7 +487,7 @@ class TableModelBrowserTest extends TestCase
         $this->assertMatchesRegularExpression(
             '#^class="grid-header-groups" role="row">'
             . '<div class="grid-header-group grid-header-group--empty" role="columnheader"></div>'
-            . '<div class="grid-header-group" role="columnheader" aria-colspan="2" style="grid-column: span 2;"><span class="grid-header-group-label">Who &lt;b&gt;</span></div>'
+            . '<div class="grid-header-group" role="columnheader" aria-colspan="2" style="--group-span: 2;"><span class="grid-header-group-label">Who &lt;b&gt;</span></div>'
             . '<div class="grid-header-group grid-header-group--continued" aria-hidden="true"></div>'
             . '<div class="grid-header-group" role="columnheader"><span class="grid-header-group-label">When</span></div>'
             . '</div><div $#',
