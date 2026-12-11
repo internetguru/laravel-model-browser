@@ -42,6 +42,12 @@ class User extends Authenticatable
         return $this->posts->count();
     }
 
+    // The extra classes of a table row, for a `rowClass` named as a static method
+    public static function rowClass(self $user): string
+    {
+        return 'user-row user-' . $user->id;
+    }
+
     public static function summary()
     {
         return self::query();

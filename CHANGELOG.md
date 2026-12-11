@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A table groups its columns under a second header row (`columnGroups`) and its consecutive rows with the same value of a column (`groupBy`), shown once and banded per group.
+- A table gives its rows classes from a function (`rowClass`) and the cells of a column classes of their own (`columnClasses`).
+- A table prints as a table whose header repeats on every page, without its controls; `perPageMax` lets an application put more rows on one page, e.g. all of them for printing.
+- A table has ARIA table roles, and its columns are sorted by keyboard.
+
 ## [9.6.0] - 2026-12-01
 
 _Stable release based on [9.6.0-rc.1]._

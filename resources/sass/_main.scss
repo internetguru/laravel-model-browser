@@ -12,12 +12,70 @@ $notice-max-width: 28em !default;
             border-collapse: collapse;
         }
 
+        // The header rows, and a group of rows, are laid out on the table's own columns
+        .grid-head,
+        .grid-group {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+        }
+
         .grid-header {
             display: grid;
             grid-column: 1 / -1;
             grid-template-columns: subgrid;
             background-color: var(--bs-table-bg, #f8f9fa);
             border-bottom: thin solid #ced6e0;
+        }
+
+        // A group's label over the columns it spans, ruled off from the next group
+        .grid-header-groups {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            background-color: var(--bs-table-bg, #f8f9fa);
+        }
+
+        .grid-header-group {
+            min-width: 0;
+            padding: 0.5rem 0.375rem 0;
+            font-weight: 500;
+            text-align: center;
+
+            // Printed, a cell cannot span columns: these stand in for the spanned ones
+            &--continued {
+                display: none;
+            }
+        }
+
+        .grid-header-group-label {
+            display: block;
+            padding-bottom: 0.25rem;
+            border-bottom: 2px solid #ced6e0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        // The sort switch is the label itself, with its arrows: a button, so it is reached by keyboard
+        .grid-sort {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            min-width: 0;
+            padding: 0;
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-align: start;
+            cursor: pointer;
+
+            &:focus-visible {
+                outline: 2px solid var(--bs-link-color, #0d6efd);
+                outline-offset: 2px;
+                border-radius: 0.125rem;
+            }
         }
 
         .grid-header-cell {
@@ -59,6 +117,11 @@ $notice-max-width: 28em !default;
             &-light .grid-cell {
                 background-color: var(--bs-table-bg, #f8f9fa);
             }
+        }
+
+        // Grouped, the banding follows the groups instead of the rows
+        .grid-group-light .grid-cell {
+            background-color: var(--bs-table-bg, #f8f9fa);
         }
 
         .grid-cell {
@@ -486,4 +549,96 @@ $notice-max-width: 28em !default;
 .model-browser__timeout {
     max-width: $notice-max-width;
     margin-inline: auto;
+}
+
+// Printed, the grid is a table: its header is repeated on every page and a group of rows,
+// or a row, is not split between two. Only the rows are printed, not the controls around them.
+@media print {
+    .model-browser-table {
+        .model-browser__no-print,
+        .mb-search,
+        .model-browser__pagination,
+        .model-browser__load-more,
+        .model-browser__stats,
+        .grid-sort i,
+        .grid-sort svg {
+            display: none !important;
+        }
+
+        .table-responsive {
+            overflow: visible;
+        }
+
+        .grid-table {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        // Chrome repeats a header group only when it is not to be split
+        .grid-head {
+            display: table-header-group;
+            break-inside: avoid;
+        }
+
+        // Chrome leaves a button's content out of a repeated header: the label is printed as text
+        .grid-sort {
+            display: contents;
+        }
+
+        .grid-group {
+            display: table-row-group;
+            break-inside: avoid;
+        }
+
+        .grid-header-groups,
+        .grid-header,
+        .grid-row {
+            display: table-row;
+            break-inside: avoid;
+        }
+
+        .grid-header-group,
+        .grid-header-cell,
+        .grid-cell {
+            display: table-cell;
+        }
+
+        .grid-header-cell {
+            vertical-align: bottom;
+        }
+
+        // Each column of a group has a cell of its own and the rule runs under all of them;
+        // the label, taken out of the flow, runs on over the group's other cells.
+        .grid-header-group {
+            position: relative;
+            padding: 0.25rem 0;
+            border-bottom: 2px solid #ced6e0;
+
+            &::after {
+                content: '\00a0';
+            }
+
+            &--empty {
+                border-bottom: none;
+            }
+        }
+
+        .grid-header-group-label {
+            position: absolute;
+            top: 0.25rem;
+            left: 0.375rem;
+            padding: 0;
+            border: none;
+            overflow: visible;
+        }
+
+        .grid-cell > span {
+            display: block;
+            overflow: visible;
+            -webkit-line-clamp: unset;
+        }
+    }
 }

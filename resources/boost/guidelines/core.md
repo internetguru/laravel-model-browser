@@ -14,7 +14,10 @@ Livewire lists of Eloquent models as a table or cards, with Gmail-style search, 
   - `statsAttributes` (every column by default, `[]` for none) / `statsLimit`, `exportLimit`, `refreshInterval`
   - `title`: the list's translated name, heading each statistics menu
   - `statsTextAttributes`: columns of numeric-looking texts, such as order numbers, that get no numeric statistics
+  - `perPageMax`: the most rows a page holds (150 by default); raise it with `perPage` to print every row
   - table only: `columnWidths`, `lightDarkStep`, `fullscreen` (the fullscreen switch; `model-browser.fullscreen` config for every table)
+  - table only: `columnGroups` (group label → column keys, a header row above the labels), `groupBy` (a column whose equal consecutive values form a banded row group, the value shown once; only while sorted by the default or the group column), `rowClass` (`Class::method` or function name: row → classes), `columnClasses` (column → classes on all its cells)
+- The table prints as a table whose header repeats on every page, without its controls.
 - Labels are translation calls in the view, such as `__('summary.created_at')`.
 
 ## Formatters

@@ -32,6 +32,7 @@ use InternetGuru\LaravelCommon\Traits\WatchesForChanges;
 use Internetguru\ModelBrowser\Exceptions\QueryTimeoutException;
 use Internetguru\ModelBrowser\Support\QueryDeadline;
 use Internetguru\ModelBrowser\Traits\HasSearchFilters;
+use InvalidArgumentException;
 use JsonSerializable;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -315,6 +316,13 @@ class BaseModelBrowser extends Component
     public array $perPageOptions = self::PER_PAGE_OPTIONS;
 
     /**
+     * The most rows one page may hold, "load more" included. An application may raise it,
+     * e.g. to put a whole month on one page for printing; at least `PER_PAGE_MIN`.
+     */
+    #[Locked]
+    public int $perPageMax = self::PER_PAGE_MAX;
+
+    /**
      * Auto-refresh interval in seconds. 0 = disabled.
      */
     #[Locked]
@@ -513,6 +521,9 @@ class BaseModelBrowser extends Component
         $this->statsLimit = $statsLimit ?? (int) config('model-browser.stats_limit');
         if (! empty($filters) && ! $filterSessionKey) {
             throw new Exception('Provide filterSessionKey when using filters configuration.');
+        }
+        if ($this->perPageMax < self::PER_PAGE_MIN) {
+            throw new InvalidArgumentException('perPageMax must be at least ' . self::PER_PAGE_MIN . '.');
         }
         $this->initializeFilters();
         $this->updatedPerPage();
@@ -1792,7 +1803,7 @@ class BaseModelBrowser extends Component
      */
     public function updatedPerPage()
     {
-        $this->perPage = max(self::PER_PAGE_MIN, min(self::PER_PAGE_MAX, $this->perPage));
+        $this->perPage = max(self::PER_PAGE_MIN, min($this->perPageMax, $this->perPage));
         $this->resetPage();
     }
 
@@ -1806,7 +1817,7 @@ class BaseModelBrowser extends Component
     public function loadMore(): void
     {
         $this->extraRows = max(0, min(
-            self::PER_PAGE_MAX - $this->perPage,
+            $this->perPageMax - $this->perPage,
             $this->extraRows + self::PER_PAGE_STEP,
         ));
     }

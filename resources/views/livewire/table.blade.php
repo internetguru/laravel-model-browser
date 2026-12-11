@@ -27,7 +27,7 @@
     >
 
         @if ($fullscreen)
-            <div class="d-flex justify-content-end align-items-center gap-3 mx-3 mt-3 mb-2">
+            <div class="model-browser__no-print d-flex justify-content-end align-items-center gap-3 mx-3 mt-3 mb-2">
                 <x-model-browser::fullscreen-button />
             </div>
         @endif
@@ -47,115 +47,196 @@
         @endif
 
         <div class="table-responsive mb-4">
-            <div class="grid-table" style="grid-template-columns: {{ $this->generateGridColumns() }};">
-                <div class="grid-header">
+            <div
+                class="grid-table"
+                role="table"
+                @if ($title) aria-label="{{ $title }}" @endif
+                style="grid-template-columns: {{ $this->generateGridColumns() }};"
+            >
+                <div class="grid-head" role="rowgroup">
                     {{--
-                        The header sits in the "stats" island: the per-column statistics
-                        load on their own and only these cells change when they arrive —
-                        the (potentially expensive) data query below never re-runs.
-
-                        Loading is what the island is for: `loadTotalStats` is called
-                        scoped to it, so the component itself does not render. It is
-                        `always` rendered otherwise — the cells carry the sort state
-                        too, which has to follow every ordinary re-render.
-
-                        They load when a menu is first opened, or right after the count
-                        of a short list (both dispatch `mb-load-stats`), once per filter:
-                        a load already on its way or done is not repeated.
+                        The column groups: a cell spans the columns of its group, an empty one stands
+                        above a column in none. Printed, the grid is a table and a cell cannot span
+                        there, so each spanned column gets a cell of its own, shown in print only.
                     --}}
-                    @island(name: 'stats', always: true)
-                        @if ($statsAttributes)
-                            <span
-                                style="display: none;"
-                                x-data="{ loading: false }"
-                                x-on:mb-load-stats.window="
-                                    if (!loading && $wire.stats === null && !$wire.statsOverLimit) {
-                                        loading = true;
-                                        $wire.$island('stats').loadTotalStats().finally(() => {
-                                            loading = false;
-                                            $dispatch('mb-stats-loaded');
-                                        });
-                                    }
-                                "
-                            ></span>
-                        @endif
-                        @foreach($viewAttributes as $column => $trans)
+                    @if ($columnGroupCells = $this->columnGroupCells())
+                        <div class="grid-header-groups" role="row">
+                            @foreach ($columnGroupCells as $groupCell)
+                                @php $span = count($groupCell['columns']); @endphp
+                                <div
+                                    @class([
+                                        'grid-header-group',
+                                        'grid-header-group--empty' => $groupCell['label'] === null,
+                                    ])
+                                    role="columnheader"
+                                    @if ($span > 1) aria-colspan="{{ $span }}" style="grid-column: span {{ $span }};" @endif
+                                >@if ($groupCell['label'] !== null)<span class="grid-header-group-label">{{ $groupCell['label'] }}</span>@endif</div>
+                                @for ($i = 1; $i < $span; $i++)
+                                    <div class="grid-header-group grid-header-group--continued" aria-hidden="true"></div>
+                                @endfor
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="grid-header" role="row">
+                        {{--
+                            The header sits in the "stats" island: the per-column statistics
+                            load on their own and only these cells change when they arrive —
+                            the (potentially expensive) data query below never re-runs.
+
+                            Loading is what the island is for: `loadTotalStats` is called
+                            scoped to it, so the component itself does not render. It is
+                            `always` rendered otherwise — the cells carry the sort state
+                            too, which has to follow every ordinary re-render.
+
+                            They load when a menu is first opened, or right after the count
+                            of a short list (both dispatch `mb-load-stats`), once per filter:
+                            a load already on its way or done is not repeated.
+                        --}}
+                        @island(name: 'stats', always: true)
+                            @if ($statsAttributes)
+                                <span
+                                    style="display: none;"
+                                    x-data="{ loading: false }"
+                                    x-on:mb-load-stats.window="
+                                        if (!loading && $wire.stats === null && !$wire.statsOverLimit) {
+                                            loading = true;
+                                            $wire.$island('stats').loadTotalStats().finally(() => {
+                                                loading = false;
+                                                $dispatch('mb-stats-loaded');
+                                            });
+                                        }
+                                    "
+                                ></span>
+                            @endif
                             @php
-                                $hasStats = in_array($column, $statsAttributes, true);
-                                $columnStats = $this->columnStats($column);
+                                $activeSortColumn = $this->getActiveSortColumn();
+                                $activeSortDirection = $this->getActiveSortDirection();
                             @endphp
-                            <div class="grid-header-cell @if ($hasStats) grid-header-cell--stats @endif">
-                                <span class="d-flex align-items-center gap-1">
-                                    @php
-                                        $activeSortColumn = $this->getActiveSortColumn();
-                                        $activeSortDirection = $this->getActiveSortDirection();
-                                        $isCurrentSortColumn = $activeSortColumn === $column;
-                                    @endphp
-                                    @if ($enableSort)
-                                        <span x-on:click="sortColumn('{{ $column }}')" style="cursor: pointer;">
-                                            @if ($isCurrentSortColumn)
-                                                <i @class([
-                                                    "fas fa-fw",
-                                                    "fa-up-long" => $activeSortDirection === 'asc',
-                                                    "fa-down-long" => $activeSortDirection === 'desc',
-                                                ])></i>
-                                            @else
-                                                <i class="fas fa-fw fa-up-down"></i>
-                                            @endif
-                                        </span>
-                                    @endif
-                                    <span class="grid-header-label">{{ $trans }}</span>
-                                    @if ($hasStats)
-                                        <x-model-browser::column-stats
-                                            :modal-id="'model-browser-stats-' . $this->getId() . '-' . \Illuminate\Support\Str::slug($column)"
-                                            :label="$trans"
-                                            :list-title="$title"
-                                            :rows="$this->columnStatsRows($column)"
-                                            :values="$this->columnValueRows($column)"
-                                            :loaded="$columnStats !== null"
-                                            :over-limit="$statsOverLimit"
-                                            :timed-out="$statsTimedOut"
-                                            :limit="$statsLimit"
-                                        />
-                                    @endif
-                                </span>
-                            </div>
-                        @endforeach
-                    @endisland
+                            @foreach($viewAttributes as $column => $trans)
+                                @php
+                                    $hasStats = in_array($column, $statsAttributes, true);
+                                    $columnStats = $this->columnStats($column);
+                                    $isCurrentSortColumn = $activeSortColumn === $column;
+                                    $columnClass = $this->columnClass($column);
+                                @endphp
+                                <div
+                                    @class([
+                                        'grid-header-cell',
+                                        'grid-header-cell--stats' => $hasStats,
+                                        $columnClass => $columnClass !== '',
+                                    ])
+                                    role="columnheader"
+                                    @if ($enableSort && $isCurrentSortColumn) aria-sort="{{ $activeSortDirection === 'desc' ? 'descending' : 'ascending' }}" @endif
+                                >
+                                    <span class="d-flex align-items-center gap-1">
+                                        @if ($enableSort)
+                                            <button type="button" class="grid-sort" x-on:click="sortColumn('{{ $column }}')">
+                                                @if ($isCurrentSortColumn)
+                                                    <i @class([
+                                                        "fas fa-fw",
+                                                        "fa-up-long" => $activeSortDirection === 'asc',
+                                                        "fa-down-long" => $activeSortDirection === 'desc',
+                                                    ]) aria-hidden="true"></i>
+                                                @else
+                                                    <i class="fas fa-fw fa-up-down" aria-hidden="true"></i>
+                                                @endif
+                                                <span class="grid-header-label">{{ $trans }}</span>
+                                            </button>
+                                        @else
+                                            <span class="grid-header-label">{{ $trans }}</span>
+                                        @endif
+                                        @if ($hasStats)
+                                            <x-model-browser::column-stats
+                                                :modal-id="'model-browser-stats-' . $this->getId() . '-' . \Illuminate\Support\Str::slug($column)"
+                                                :label="$trans"
+                                                :list-title="$title"
+                                                :rows="$this->columnStatsRows($column)"
+                                                :values="$this->columnValueRows($column)"
+                                                :loaded="$columnStats !== null"
+                                                :over-limit="$statsOverLimit"
+                                                :timed-out="$statsTimedOut"
+                                                :limit="$statsLimit"
+                                            />
+                                        @endif
+                                    </span>
+                                </div>
+                            @endforeach
+                        @endisland
+                    </div>
                 </div>
 
                 @if ($this->rows->isNotEmpty())
-                    @php $rowKeys = $this->rowKeys($this->rows); @endphp
-                    @foreach($this->rows as $row)
-                        <div
-                            wire:key="{{ $rowKeys[$loop->index] }}"
-                            @class([
-                                'grid-row',
-                                'grid-row-light' => ($loop->index / $lightDarkStep) % 2 == 1,
-                            ])
-                        >
-                            @foreach($viewAttributes as $column => $trans)
-                                @php $rawValue = $this->itemValueRaw($row, $column); @endphp
-                                <div
-                                    @class([
-                                        'grid-cell',
-                                        'text-' . $this->getAlignment($column, Arr::get($row, $column)),
-                                    ])
-                                    @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif
-                                ><span>{!!
-                                    $this->itemValue($row, $column)
-                                !!}</span></div>
-                            @endforeach
-                        </div>
+                    @php
+                        $rowKeys = $this->rowKeys($this->rows);
+                        $rowItems = $this->rows->items();
+                        $groupsRows = $this->groupsRows();
+                    @endphp
+                    {{--
+                        Grouped, each run of rows with the same `groupBy` value is a row group of its
+                        own, banded as one; the group's value is shown in its first row and read out
+                        to a screen reader in the others. Not grouped, it is one run of every row.
+                    --}}
+                    @foreach ($this->rowGroups($this->rows) as $groupIndex => $group)
+                        @if ($groupsRows)
+                            <div
+                                wire:key="mb-group-{{ $rowKeys[$group[0]] }}"
+                                @class([
+                                    'grid-group',
+                                    'grid-group-light' => $groupIndex % 2 == 1,
+                                ])
+                                role="rowgroup"
+                            >
+                        @endif
+                        @foreach ($group as $position => $index)
+                            @php
+                                $row = $rowItems[$index];
+                                $rowClass = $this->rowClassFor($row);
+                            @endphp
+                            <div
+                                wire:key="{{ $rowKeys[$index] }}"
+                                @class([
+                                    'grid-row',
+                                    'grid-row-light' => ! $groupsRows && ($index / $lightDarkStep) % 2 == 1,
+                                    'grid-row--group-start' => $groupsRows && $position === 0,
+                                    $rowClass => $rowClass !== '',
+                                ])
+                                role="row"
+                            >
+                                @foreach($viewAttributes as $column => $trans)
+                                    @php
+                                        $rawValue = $this->itemValueRaw($row, $column);
+                                        $repeated = $groupsRows && $position > 0 && $column === $groupBy;
+                                        $columnClass = $this->columnClass($column);
+                                    @endphp
+                                    <div
+                                        @class([
+                                            'grid-cell',
+                                            'text-' . $this->getAlignment($column, Arr::get($row, $column)),
+                                            'grid-cell--repeated' => $repeated,
+                                            $columnClass => $columnClass !== '',
+                                        ])
+                                        role="cell"
+                                        @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif
+                                    ><span>@if ($repeated)<span class="visually-hidden">{!!
+                                        $this->itemValue($row, $column)
+                                    !!}</span>@else{!!
+                                        $this->itemValue($row, $column)
+                                    !!}@endif</span></div>
+                                @endforeach
+                            </div>
+                        @endforeach
+                        @if ($groupsRows)
+                            </div>
+                        @endif
                     @endforeach
                 @else
-                    <div class="grid-no-results">
+                    <div class="grid-no-results" role="row">
                         @php
                             $hasActiveFilters = filled($searchQuery)
                                 || collect($filterValues)->filter(fn($value) => filled($value))->isNotEmpty();
                         @endphp
                         @if ($this->rowsTimedOut())
-                            <div class="model-browser__timeout">
+                            <div class="model-browser__timeout" role="cell">
                                 @lang('model-browser::global.query-timeout')
                                 @if ($hasActiveFilters)
                                     <button
@@ -166,7 +247,7 @@
                                 @endif
                             </div>
                         @elseif ($hasActiveFilters)
-                            <div>
+                            <div role="cell">
                                 @lang('model-browser::global.no-results-filtered')
                                 <button
                                     type="button"
@@ -175,7 +256,7 @@
                                 >@lang('model-browser::global.reset-filters')</button>
                             </div>
                         @else
-                            <div>@lang('model-browser::global.no-results')</div>
+                            <div role="cell">@lang('model-browser::global.no-results')</div>
                         @endif
                     </div>
                 @endif
@@ -184,7 +265,7 @@
 
         <x-model-browser::load-more :data="$this->rows" />
 
-        <div class="d-flex justify-content-center align-items-start flex-wrap mt-3 gap-3">
+        <div class="model-browser__no-print d-flex justify-content-center align-items-start flex-wrap mt-3 gap-3">
             <x-model-browser::csv-buttons :$exportLimit />
             <x-model-browser::copy-page-button />
         </div>
