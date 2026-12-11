@@ -6,7 +6,10 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\View\ViewException;
 use Internetguru\ModelBrowser\Components\TableModelBrowser;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -447,5 +450,389 @@ class TableModelBrowserTest extends TestCase
             // The copied header reads the label alone, not the statistics menu beside it
             ->assertSeeHtml('<span class="grid-header-label">Name</span>')
             ->assertSeeHtml("querySelector('.grid-header-label')");
+    }
+
+    /** Six users, sorted by name in three runs: Anna ×2, Bob ×3, Cyril. */
+    private function createNameRuns(): void
+    {
+        User::query()->delete();
+        foreach (['Bob', 'Anna', 'Cyril', 'Bob', 'Anna', 'Bob'] as $index => $name) {
+            User::factory()->create(['name' => $name, 'email' => "user{$index}@example.com"]);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function groupedParams(array $params = []): array
+    {
+        return [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name', 'email' => 'Email'],
+            'defaultSortColumn' => 'name',
+            'groupBy' => 'name',
+            'statsAttributes' => [],
+            ...$params,
+        ];
+    }
+
+    public function test_column_groups_head_the_columns_they_span()
+    {
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['id' => 'ID', 'name' => 'Name', 'email' => 'Email', 'created_at' => 'Created'],
+            'columnGroups' => ['Who <b>' => ['name', 'email'], 'When' => ['created_at']],
+        ]));
+
+        $groups = $this->between($html, 'class="grid-header-groups"', 'class="grid-header"');
+        // An empty cell over the ungrouped column, one spanning the group, its stand-in for print, then one over one column
+        $this->assertMatchesRegularExpression(
+            '#^class="grid-header-groups" role="row">'
+            . '<div class="grid-header-group grid-header-group--empty" role="columnheader"></div>'
+            . '<div class="grid-header-group" role="columnheader" aria-colspan="2" style="--group-span: 2;"><span class="grid-header-group-label">Who &lt;b&gt;</span></div>'
+            . '<div class="grid-header-group grid-header-group--continued" aria-hidden="true"></div>'
+            . '<div class="grid-header-group" role="columnheader"><span class="grid-header-group-label">When</span></div>'
+            . '</div><div $#',
+            $groups,
+        );
+        $this->assertStringNotContainsString('<b>', $html);
+        $this->assertStringContainsString('<div class="grid-head" role="rowgroup">', $html);
+    }
+
+    public function test_column_groups_head_each_run_of_their_columns()
+    {
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name', 'id' => 'ID', 'email' => 'Email'],
+            'columnGroups' => ['Person' => ['name', 'email', 'missing']],
+        ]);
+
+        $this->assertSame([
+            ['label' => 'Person', 'columns' => ['name']],
+            ['label' => null, 'columns' => ['id']],
+            ['label' => 'Person', 'columns' => ['email']],
+        ], $component->instance()->columnGroupCells());
+    }
+
+    public function test_without_column_groups_there_is_no_group_row()
+    {
+        Livewire::test(TableModelBrowser::class, ['model' => User::class])
+            ->assertDontSeeHtml('grid-header-groups')
+            ->assertSeeHtml('<div class="grid-header" role="row">');
+    }
+
+    public function test_rows_with_the_same_group_value_form_a_banded_group()
+    {
+        $this->createNameRuns();
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, $this->groupedParams()));
+
+        $this->assertSame(3, substr_count($html, 'role="rowgroup"') - 1);
+        $this->assertSame(1, substr_count($html, 'grid-group grid-group-light'));
+        // The banding follows the groups, not the rows
+        $this->assertStringNotContainsString('grid-row-light', $html);
+        $this->assertSame(3, substr_count($html, 'grid-row--group-start'));
+
+        // The name is shown in the first row of its group, and only read out in the others
+        $this->assertSame(1, substr_count($html, '<span>Anna</span>'));
+        $this->assertSame(1, substr_count($html, '<span><span class="visually-hidden">Anna</span></span>'));
+        $this->assertSame(1, substr_count($html, '<span>Bob</span>'));
+        $this->assertSame(2, substr_count($html, '<span><span class="visually-hidden">Bob</span></span>'));
+        $this->assertSame(1, substr_count($html, '<span>Cyril</span>'));
+        $this->assertSame(3, substr_count($html, 'grid-cell--repeated'));
+
+        // Groups in order: Anna (2 rows), Bob (3 rows, light), Cyril (1 row)
+        $this->assertMatchesRegularExpression(
+            '#class="grid-group" role="rowgroup">.*?<span>Anna</span>.*?visually-hidden">Anna<'
+            . '.*?class="grid-group grid-group-light" role="rowgroup">.*?<span>Bob</span>'
+            . '.*?class="grid-group" role="rowgroup">.*?<span>Cyril</span>#s',
+            $html,
+        );
+    }
+
+    public function test_grouped_rows_keep_their_values_for_copying_and_raw_data()
+    {
+        $this->createNameRuns();
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, $this->groupedParams()));
+
+        $this->assertStringContainsString('<div class="grid-cell text-start" role="cell" data-raw="Anna"><span>Anna</span></div>', $html);
+        $this->assertStringContainsString(
+            '<div class="grid-cell text-start grid-cell--repeated" role="cell" data-raw="Anna"><span><span class="visually-hidden">Anna</span></span></div>',
+            $html,
+        );
+    }
+
+    public function test_rows_are_grouped_only_while_sorted_by_the_default_or_the_group_column()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams());
+        $this->assertTrue($component->instance()->groupsRows());
+
+        // Sorted by another column, equal names are apart: a flat list, banded by rows
+        $component->set('sortColumn', 'email')->set('sortDirection', 'asc');
+        $this->assertFalse($component->instance()->groupsRows());
+        $html = $this->markup($component);
+        $this->assertStringNotContainsString('grid-group', $html);
+        $this->assertStringNotContainsString('grid-cell--repeated', $html);
+        $this->assertStringContainsString('grid-row grid-row-light', $html);
+        $this->assertSame(3, substr_count($html, '<span>Bob</span>'));
+
+        // Sorted by the group column itself, in either direction, they are grouped again
+        $component->set('sortColumn', 'name')->set('sortDirection', 'desc');
+        $this->assertTrue($component->instance()->groupsRows());
+        $this->assertMatchesRegularExpression('#<span>Cyril</span>.*<span>Bob</span>.*<span>Anna</span>#s', $this->markup($component));
+        $component
+            ->assertSeeHtml('grid-group-light');
+
+        // Grouped by a column that is not the default sort, by the default sort it is grouped too
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams([
+            'defaultSortColumn' => 'email',
+        ]));
+        $this->assertTrue($component->instance()->groupsRows());
+        $this->assertSame([[0], [1], [2], [3], [4], [5]], $component->instance()->rowGroups($component->instance()->rows));
+    }
+
+    public function test_rows_are_not_grouped_without_a_group_column()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams(['groupBy' => '']));
+        $this->assertFalse($component->instance()->groupsRows());
+        $html = $this->markup($component);
+        $this->assertStringNotContainsString('grid-group', $html);
+        $this->assertSame(2, substr_count($html, '<span>Anna</span>'));
+    }
+
+    public function test_a_group_value_is_escaped_where_it_is_an_attribute()
+    {
+        User::query()->delete();
+        foreach (['"<i>', '"<i>'] as $index => $name) {
+            User::factory()->create(['name' => $name, 'email' => "user{$index}@example.com"]);
+        }
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, $this->groupedParams()));
+
+        $this->assertSame(1, substr_count($html, 'class="grid-group"'));
+        $this->assertSame(2, substr_count($html, 'data-raw="&quot;&lt;i&gt;"'));
+        // A value without a formatter is text, shown and read out escaped
+        $this->assertSame(1, substr_count($html, '<span>&quot;&lt;i&gt;</span>'));
+        $this->assertSame(1, substr_count($html, '<span class="visually-hidden">&quot;&lt;i&gt;</span>'));
+        $this->assertStringNotContainsString('"<i>', $html);
+    }
+
+    public function test_a_group_split_by_the_page_shows_its_value_again()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams(['perPage' => 3]));
+        // Anna, Anna, Bob
+        $html = $this->markup($component);
+        $this->assertSame(2, substr_count($html, 'class="grid-group'));
+        $this->assertSame(1, substr_count($html, '<span>Bob</span>'));
+
+        // Bob, Bob, Cyril: the rest of Bob's group starts with his name
+        $html = $this->markup($component->call('nextPage'));
+        $this->assertSame(2, substr_count($html, 'class="grid-group'));
+        $this->assertSame(1, substr_count($html, '<span>Bob</span>'));
+        $this->assertSame(1, substr_count($html, '<span class="visually-hidden">Bob</span>'));
+        $this->assertSame(1, substr_count($html, '<span>Cyril</span>'));
+    }
+
+    public function test_rows_are_banded_by_light_dark_step_when_not_grouped()
+    {
+        $this->createNameRuns();
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, $this->groupedParams(['groupBy' => '', 'lightDarkStep' => 2])));
+        // Rows 0 and 1 dark, 2 and 3 light, 4 and 5 dark
+        $this->assertSame(2, substr_count($html, 'grid-row grid-row-light'));
+        $this->assertMatchesRegularExpression('#^(?:.*?class="grid-row"){2}.*?class="grid-row grid-row-light".*?class="grid-row grid-row-light".*?class="grid-row".*?class="grid-row"#s', $html);
+    }
+
+    public function test_rows_are_not_grouped_without_a_sort()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams(['defaultSortColumn' => '']));
+        $this->assertFalse($component->instance()->groupsRows());
+        $this->assertStringNotContainsString('grid-group', $this->markup($component));
+    }
+
+    public function test_group_column_must_be_a_column_of_the_table()
+    {
+        $this->expectException(ViewException::class);
+        $this->expectExceptionMessage("groupBy 'email' is not a column of the table.");
+
+        Livewire::test(TableModelBrowser::class, $this->groupedParams(['viewAttributes' => ['name' => 'Name'], 'groupBy' => 'email']));
+    }
+
+    public function test_row_and_column_classes_cannot_add_attributes()
+    {
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'rowClass' => 'rowClassWithAQuote',
+            'columnClasses' => ['name' => 'lane" onmouseover="alert(1)'],
+            'statsAttributes' => [],
+        ]));
+
+        $this->assertStringNotContainsString(' onclick="', $html);
+        $this->assertStringNotContainsString(' onmouseover="', $html);
+        $this->assertStringContainsString('class="grid-row x onclickyalert1"', $html);
+        $this->assertStringContainsString('class="grid-header-cell lane onmouseoveralert1"', $html);
+    }
+
+    public function test_extra_rows_cannot_be_set_by_the_browser()
+    {
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+        ]);
+
+        // Even when set on the server, the window stays within perPageMax
+        $component->instance()->extraRows = 10000000;
+        $this->assertSame(TableModelBrowser::PER_PAGE_MAX, $component->instance()->windowSize());
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set('extraRows', 10000000);
+    }
+
+    public function test_row_class_adds_the_classes_a_function_gives_a_row()
+    {
+        $this->createNameRuns();
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, $this->groupedParams(['rowClass' => 'rowClassOfUser'])));
+        $this->assertSame(3, substr_count($html, 'grid-row--group-start row-b') + substr_count($html, 'grid-row row-b'));
+
+        $bob = User::where('name', 'Bob')->first();
+        Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'rowClass' => User::class . '::rowClass',
+        ])->assertSeeHtml('class="grid-row user-row user-' . $bob->id . '"');
+    }
+
+    public function test_row_class_must_be_callable()
+    {
+        $this->expectException(ViewException::class);
+        $this->expectExceptionMessage("rowClass 'noSuchFunction' is not callable.");
+
+        Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'rowClass' => 'noSuchFunction',
+        ]);
+    }
+
+    public function test_column_classes_mark_every_cell_of_a_column()
+    {
+        User::query()->delete();
+        User::factory()->count(2)->create();
+
+        $html = $this->markup(Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name', 'email' => 'Email'],
+            'columnClasses' => ['email' => 'lane lane-key'],
+            'statsAttributes' => [],
+        ]));
+
+        $this->assertSame(1, substr_count($html, 'class="grid-header-cell lane lane-key"'));
+        $this->assertSame(2, preg_match_all('#class="grid-cell text-start lane lane-key"#', $html));
+        $this->assertSame(3, substr_count($html, 'lane lane-key" role='));
+    }
+
+    public function test_the_table_has_roles_and_a_keyboard_sort_switch()
+    {
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name', 'email' => 'Email'],
+            'defaultSortColumn' => 'name',
+            'defaultSortDirection' => 'desc',
+            'title' => 'Users',
+        ]);
+
+        $html = $this->markup($component);
+        $this->assertStringContainsString('role="table"', $html);
+        $this->assertStringContainsString('aria-label="Users"', $html);
+        $this->assertSame(2, substr_count($html, 'role="columnheader"'));
+        $this->assertSame(10, substr_count($html, 'role="row"') - 1);
+        $this->assertSame(20, substr_count($html, 'role="cell"'));
+        $this->assertSame(2, substr_count($html, '<button type="button" class="grid-sort"'));
+        $this->assertSame(1, substr_count($html, 'aria-sort="descending"'));
+        $component->assertSeeHtmlInOrder(['aria-sort="descending"', 'fa-down-long', '<span class="grid-header-label">Name</span>', '</button>']);
+
+        Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'enableSort' => false,
+        ])->assertDontSeeHtml('grid-sort')
+            ->assertDontSeeHtml('aria-sort')
+            ->assertSeeHtml('<span class="grid-header-label">Name</span>');
+    }
+
+    public function test_the_controls_around_the_table_are_not_printed()
+    {
+        Livewire::test(TableModelBrowser::class, ['model' => User::class])
+            ->assertSeeHtmlInOrder(['model-browser__no-print', 'fullscreen btn', 'grid-table', 'model-browser__no-print', 'copyPage()']);
+    }
+
+    public function test_per_page_max_bounds_the_page_and_load_more()
+    {
+        User::query()->delete();
+        User::factory()->count(5)->create();
+
+        // An application may raise it, e.g. to print a whole month on one page
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'perPageMax' => 400,
+            'perPage' => 300,
+        ])->assertSet('perPageMax', 400)
+            ->assertSet('perPage', 300);
+
+        $component->set('perPage', 1000)->assertSet('perPage', 400);
+        $component->set('perPage', 200);
+        for ($i = 0; $i < 20; $i++) {
+            $component->call('loadMore');
+        }
+        $this->assertSame(400, $component->instance()->windowSize());
+
+        // Lower, it caps a page passed in
+        Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'perPageMax' => 10,
+            'perPage' => 50,
+        ])->assertSet('perPage', 10);
+
+        // Locked: the browser cannot raise it
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set('perPageMax', 5000);
+    }
+
+    public function test_per_page_max_is_at_least_the_minimum_page()
+    {
+        $this->expectException(ViewException::class);
+        $this->expectExceptionMessage('perPageMax must be at least ' . TableModelBrowser::PER_PAGE_MIN . '.');
+
+        Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'perPageMax' => TableModelBrowser::PER_PAGE_MIN - 1,
+        ]);
+    }
+
+    /** The HTML without Livewire's block markers, its whitespace collapsed. */
+    private function markup(Testable $component): string
+    {
+        $html = preg_replace('/<!--\[if (?:BLOCK|ENDBLOCK)\]><!\[endif\]-->/', '', $component->html());
+
+        return preg_replace(['/\s+/', '/\s+>/', '/>\s+</'], [' ', '>', '><'], $html);
+    }
+
+    private function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        $this->assertNotFalse($start, "'{$from}' not found");
+        $end = strpos($html, $to, $start);
+        $this->assertNotFalse($end, "'{$to}' not found");
+
+        return substr($html, $start, $end - $start);
     }
 }

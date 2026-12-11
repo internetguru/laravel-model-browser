@@ -151,6 +151,8 @@ function rawUser(User $user): string
 
 Give such a column both functions: without them, the table and the export would show the model as JSON. The statistics count each related model as one value and show it through `formats`. Eager-load the relation.
 
+A value without a `formats` function is shown as text, escaped; give the column a `formats` function to show markup.
+
 ### `alignments`
 
 Column alignment settings (`start`, `end`, or `center`). Numeric values default to `end`, others to `start`:
@@ -216,6 +218,15 @@ Whether the table offers the switch that spreads it over the whole window. Defau
 :fullscreen="false"
 ```
 
+### `perPageMax`
+
+The most rows one page may hold, rows added by "load more" included. Defaults to `BaseModelBrowser::PER_PAGE_MAX` (150); it must be at least `PER_PAGE_MIN` (3). Raise it with `perPage` to show every row on one page, e.g. a whole month for printing. It is locked, so the browser cannot raise it:
+
+```php
+:perPageMax="500"
+:perPage="500"
+```
+
 ### `statsAttributes` / `statsTextAttributes` / `title` / `statsLimit`
 
 Columns that are summarized, in the table only: their header offers the statistics menu. Every view attribute by default; name some to summarize only those, or pass `[]` to turn the statistics off. See [Column Statistics](#column-statistics):
@@ -256,6 +267,59 @@ Custom CSS grid column widths per attribute. Defaults to `minmax(4em, 1fr)`:
     'is_active' => '6em',
 ]"
 ```
+
+#### `columnGroups`
+
+A second header row above the column labels: group label => the column keys it spans. A group's cell spans its columns, ruled off underneath; a column in no group gets an empty cell. Columns of one group that are not next to each other get a cell each, with the same label. Labels are escaped:
+
+```php
+:columnGroups="[
+    __('report.instructors') => ['instructors_needed', 'instructors_available'],
+    __('report.open-groups') => ['open_groups_1h', 'open_groups_2h'],
+]"
+```
+
+#### `groupBy`
+
+A column whose equal values in consecutive rows make one group: a `role="rowgroup"` element of class `grid-group` (`grid-group-light` every other group), whose first row has the class `grid-row--group-start`. The column's value is shown in the group's first row only; the other rows keep it as visually hidden text (`grid-cell--repeated`) for screen readers and the copy button. Grouped, the light and dark banding follows the groups instead of `lightDarkStep`.
+
+The group column must be one of `viewAttributes`. Rows are compared by its raw value, the `rawFormats` one when the column has it, not by what is shown; give it a `rawFormats` function to group values that differ in their raw form but belong together, such as times of one day.
+
+Rows are grouped only while they are sorted by `defaultSortColumn` or by the group column itself, in either direction; sorted by any other column, or not sorted at all, the table is a flat list again:
+
+```php
+groupBy="date"
+defaultSortColumn="starts_at"
+```
+
+#### `rowClass`
+
+The name of a function that gets a row (the model, `formats` applied) and returns extra classes for its row element: a global function, or a static method as `Class::method`. Mounting throws when it is not callable. Only letters, digits, `_`, `-` and spaces are kept of the classes, here and in `columnClasses`:
+
+```php
+rowClass="App\Support\ReportRows::rowClass"
+```
+
+```php
+public static function rowClass(ReportRow $row): string
+{
+    return $row->isShort() ? 'report-row--short' : '';
+}
+```
+
+#### `columnClasses`
+
+Extra classes on every cell of a column, its header cell included, e.g. to tint a key column:
+
+```php
+:columnClasses="['instructors_available' => 'report-lane', 'boards_available' => 'report-lane']"
+```
+
+### Accessibility and Printing
+
+The table carries ARIA table roles: `role="table"` (labelled by `title`), `rowgroup`, `row`, `columnheader` and `cell`. A sortable column's label is a button, so it is reached and sorted by keyboard, and the sorted column's header has `aria-sort`.
+
+Printed, the grid becomes a CSS table: its header, column groups included, repeats on every page, and neither a row nor a group of rows is split between pages. The search and filters, pagination, "load more", the CSV and copy buttons, the fullscreen switch, the sort arrows and the statistics menus are left out, cells are no longer cut to three lines, and backgrounds such as the banding are printed. To print every row, raise [`perPageMax`](#perpagemax) and `perPage`.
 
 ## Filters
 

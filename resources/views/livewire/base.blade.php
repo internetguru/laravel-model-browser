@@ -19,11 +19,11 @@
             @if (! empty($this->rows->items()))
                 @php $rowKeys = $this->rowKeys($this->rows); @endphp
                 @foreach ($this->rows as $row)
-                    <dl wire:key="{{ $rowKeys[$loop->index] }}" class="card" style="max-width: 25em; margin: 0; padding: 1em;">
+                    <dl wire:key="{{ $rowKeys[$loop->index] }}" class="card model-browser__card">
                         @foreach ($viewAttributes as $column => $trans)
                             @php $rawValue = $this->itemValueRaw($row, $column); @endphp
                             <dt>{{ $trans }}</dt>
-                            <dd @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif>{!! $this->itemValue($row, $column) ?: '-' !!}</dd>
+                            <dd @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif>{!! $this->itemValue($row, $column) ? $this->itemHtml($row, $column) : '-' !!}</dd>
                         @endforeach
                     </dl>
                 @endforeach
