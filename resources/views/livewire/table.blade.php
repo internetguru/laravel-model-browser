@@ -94,13 +94,9 @@
                                     @if ($enableSort)
                                         <span x-on:click="sortColumn('{{ $column }}')" style="cursor: pointer;">
                                             @if ($isCurrentSortColumn)
-                                                <i @class([
-                                                    "fas fa-fw",
-                                                    "fa-up-long" => $activeSortDirection === 'asc',
-                                                    "fa-down-long" => $activeSortDirection === 'desc',
-                                                ])></i>
+                                                <x-ig::icon :name="$activeSortDirection === 'desc' ? 'fa-solid fa-fw fa-down-long' : 'fa-solid fa-fw fa-up-long'" />
                                             @else
-                                                <i class="fas fa-fw fa-up-down"></i>
+                                                <x-ig::icon name="fa-solid fa-fw fa-up-down" />
                                             @endif
                                         </span>
                                     @endif

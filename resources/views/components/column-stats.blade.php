@@ -107,7 +107,7 @@
         x-on:click.stop="window.igModal.open(@js($modalId)); $dispatch('mb-load-stats')"
         title="{{ trim(__('model-browser::global.stats.title') . ' — ' . strip_tags((string) $label), ' —') }}"
     >
-        <i class="fa-solid fa-chart-simple"></i>
+        <x-ig::icon name="fa-solid fa-chart-simple" />
     </button>
 
     <x-ig::modal
@@ -148,12 +148,11 @@
             @endif
             <button type="button" class="model-browser__stats-copy" x-on:click="copy()">
                 {{--
-                    The icons are toggled via x-show on wrapper spans (not by swapping
-                    classes) because FontAwesome's SVG replacement (dom.watch) swaps
-                    the <i> for an <svg>, which breaks Alpine class bindings on it.
+                    The icons are toggled via x-show on wrapper spans, so the spacing
+                    and the toggle stay on the spans whatever the icon renders as.
                 --}}
-                <span x-show="!copied"><i class="fa-solid fa-fw fa-copy pe-1"></i>@lang('model-browser::global.stats.copy')</span>
-                <span x-show="copied" style="display: none"><i class="fa-solid fa-fw fa-check text-success pe-1"></i>@lang('model-browser::global.stats.copied')</span>
+                <span x-show="!copied"><x-ig::icon name="fa-solid fa-fw fa-copy" class="pe-1" />@lang('model-browser::global.stats.copy')</span>
+                <span x-show="copied" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-check" class="text-success pe-1" />@lang('model-browser::global.stats.copied')</span>
             </button>
         @else
             <div class="model-browser__stats-loading">

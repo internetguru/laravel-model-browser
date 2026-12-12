@@ -53,7 +53,7 @@
                     x-cloak
                     title="@lang('model-browser::global.filters.clear-all')"
                 >
-                    <i class="fas fa-fw fa-xmark"></i>
+                    <x-ig::icon name="fa-solid fa-fw fa-xmark" />
                 </button>
                 <span class="mb-search__divider"></span>
                 <button
@@ -62,10 +62,10 @@
                     x-on:click="expanded = !expanded"
                     title="@lang('model-browser::global.filters.label')"
                 >
-                    <i class="fas fa-fw fa-sliders"></i>
+                    <x-ig::icon name="fa-solid fa-fw fa-sliders" />
                 </button>
                 <button type="submit" class="mb-search__btn mb-search__btn--submit">
-                    <i class="fas fa-fw {{ $submitIcon }}"></i>
+                    <x-ig::icon :name="'fa-solid fa-fw ' . $submitIcon" />
                 </button>
             </form>
             {{-- @if ($searchableLabels)
@@ -236,14 +236,14 @@
                         class="btn btn-shadow btn-white btn-danger"
                         x-on:click="expanded = false; clearUrlParams(); $wire.clearFilters()"
                     >
-                        <i class="fas fa-fw fa-xmark"></i>
+                        <x-ig::icon name="fa-solid fa-fw fa-xmark" />
                         @lang('model-browser::global.filters.clear-all')
                     </button>
                     <button
                         type="submit"
                         class="btn btn-shadow btn-white btn-success"
                     >
-                        <i class="fas fa-fw fa-check"></i>
+                        <x-ig::icon name="fa-solid fa-fw fa-check" />
                         @lang('model-browser::global.filters.apply')
                     </button>
                 </div>

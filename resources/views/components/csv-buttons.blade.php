@@ -77,16 +77,15 @@
         x-bind:disabled="downloading"
     >
         {{--
-            The icons are toggled via x-show on wrapper spans (not by swapping
-            classes) because FontAwesome's SVG replacement (dom.watch) swaps
-            the <i> for an <svg>, which breaks Alpine class bindings on it.
+            The icons are toggled via x-show on wrapper spans, so the spacing
+            and the toggle stay on the spans whatever the icon renders as.
         --}}
         {{--
             The pe-2 spacing sits on the span, not the icon — padding on the
             icon itself would offset the fa-spin rotation center.
         --}}
-        <span class="pe-2" x-show="!downloading"><i class="fa-solid fa-fw fa-download"></i></span>
-        <span class="pe-2" x-show="downloading" style="display: none"><i class="fa-solid fa-fw fa-spinner fa-spin"></i></span>
+        <span class="pe-2" x-show="!downloading"><x-ig::icon name="fa-solid fa-fw fa-download" /></span>
+        <span class="pe-2" x-show="downloading" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-spinner fa-spin" /></span>
         <span x-show="!overLimit">@lang('model-browser::global.download-csv.label')</span>
         <span x-show="overLimit" style="display: none">@lang('model-browser::global.download-csv.label-limited', ['limit' => Illuminate\Support\Number::format($exportLimit)])</span>
     </button>

@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The lists render their icons (sorting, filters, pagination, statistics, export, fullscreen) with laravel-common's `x-ig::icon`, so an application no longer registers them in Font Awesome; requires laravel-common 11.3 and allows 12. An application's `filters` `submitIcon` is a solid icon name, as before.
+
 ## [9.6.0] - 2026-12-01
 
 _Stable release based on [9.6.0-rc.1]._
