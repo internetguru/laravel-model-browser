@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use BladeUI\Icons\BladeIconsServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -10,6 +11,7 @@ use InternetGuru\LaravelCommon\CommonServiceProvider;
 use Internetguru\ModelBrowser\ModelBrowserServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use OwenVoke\BladeFontAwesome\BladeFontAwesomeServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
@@ -21,6 +23,8 @@ abstract class TestCase extends Orchestra
             ModelBrowserServiceProvider::class,
             CommonServiceProvider::class,
             LivewireServiceProvider::class,
+            BladeIconsServiceProvider::class,
+            BladeFontAwesomeServiceProvider::class,
         ];
     }
 

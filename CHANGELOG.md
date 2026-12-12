@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The lists render their icons (sorting, filters, pagination, statistics, export, fullscreen) with laravel-common's `x-ig::icon`, so an application no longer registers them in Font Awesome; requires laravel-common 11.3 and allows 12.
+
 ## [9.6.0] - 2026-12-01
 
 _Stable release based on [9.6.0-rc.1]._
@@ -1198,6 +1204,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-model-browser/compare/staging...dev
 [9.6.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.5.0...v9.6.0
 [9.6.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v9.5.0
 [9.5.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.4.0...v9.5.0

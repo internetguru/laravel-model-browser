@@ -122,13 +122,8 @@
         x-on:click="copyPage()"
         title="{{ __('model-browser::global.copy-page.title') }}"
     >
-        {{--
-            The icons are toggled via x-show on wrapper spans (not by swapping
-            classes) because FontAwesome's SVG replacement (dom.watch) swaps
-            the <i> for an <svg>, which breaks Alpine class bindings on it.
-        --}}
-        <span class="pe-2" x-show="!copied"><i class="fa-solid fa-fw fa-copy"></i></span>
-        <span class="pe-2" x-show="copied" style="display: none"><i class="fa-solid fa-fw fa-check text-success"></i></span>
+        <span class="pe-2" x-show="!copied"><x-ig::icon name="fa-solid fa-fw fa-copy" /></span>
+        <span class="pe-2" x-show="copied" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-check" class="text-success" /></span>
         @lang('model-browser::global.copy-page.label')
     </button>
 </div>
