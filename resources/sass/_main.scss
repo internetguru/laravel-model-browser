@@ -310,7 +310,7 @@ $notice-max-width: 28em !default;
             }
         }
 
-        // A control of its own, whose size the box above already fixes
+        // The box above fixes the size, so the icon drops the width .svg-inline--fa gives it
         svg {
             width: auto !important;
         }
