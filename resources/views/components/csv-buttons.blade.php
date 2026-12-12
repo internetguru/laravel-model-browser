@@ -77,10 +77,6 @@
         x-bind:disabled="downloading"
     >
         {{--
-            The icons are toggled via x-show on wrapper spans, so the spacing
-            and the toggle stay on the spans whatever the icon renders as.
-        --}}
-        {{--
             The pe-2 spacing sits on the span, not the icon — padding on the
             icon itself would offset the fa-spin rotation center.
         --}}

@@ -122,10 +122,6 @@
         x-on:click="copyPage()"
         title="{{ __('model-browser::global.copy-page.title') }}"
     >
-        {{--
-            The icons are toggled via x-show on wrapper spans, so the spacing
-            and the toggle stay on the spans whatever the icon renders as.
-        --}}
         <span class="pe-2" x-show="!copied"><x-ig::icon name="fa-solid fa-fw fa-copy" /></span>
         <span class="pe-2" x-show="copied" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-check" class="text-success" /></span>
         @lang('model-browser::global.copy-page.label')
