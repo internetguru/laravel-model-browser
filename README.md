@@ -36,6 +36,8 @@ A Laravel package to browse models and show them in cards, tables, etc.
     php artisan vendor:publish --provider="Internetguru\ModelBrowser\ModelBrowserServiceProvider"
     ```
 
+3. Import `ig::common/icon` in `app.scss` next to `ig::model-browser/main`: the icons are rendered by laravel-common's `x-ig::icon`, and that stylesheet sizes them.
+
 ## Run Tests Locally
 
 To run the tests manually, you can use the following command:
@@ -600,7 +602,7 @@ In this example:
 
 ## Column Statistics
 
-Every column in `statsAttributes` (all of them by default) carries an icon at the right edge of its header opening a menu of statistics. It takes no room from the column's name, so a narrow column does not break the name mid-word, and it sits in a box of a fixed size, because FontAwesome replaces its `<i>` with an `<svg>` only after the page has been laid out. The menu is kept within the visible part of the screen, and headed by the list's `title` and the column's name. Its first part applies to every column:
+Every column in `statsAttributes` (all of them by default) carries an icon at the right edge of its header opening a menu of statistics. It takes no room from the column's name, so a narrow column does not break the name mid-word, and it sits in a box of a fixed size, so the column does not change with the icon. The menu is kept within the visible part of the screen, and headed by the list's `title` and the column's name. Its first part applies to every column:
 
 | Statistic | |
 | :--- | :--- |
