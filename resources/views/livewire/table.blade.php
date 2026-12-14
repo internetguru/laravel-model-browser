@@ -128,13 +128,9 @@
                                         @if ($enableSort)
                                             <button type="button" class="grid-sort" x-on:click="sortColumn('{{ $column }}')">
                                                 @if ($isCurrentSortColumn)
-                                                    <i @class([
-                                                        "fas fa-fw",
-                                                        "fa-up-long" => $activeSortDirection === 'asc',
-                                                        "fa-down-long" => $activeSortDirection === 'desc',
-                                                    ]) aria-hidden="true"></i>
+                                                    <x-ig::icon :name="strtolower($activeSortDirection) === 'desc' ? 'fa-solid fa-fw fa-down-long' : 'fa-solid fa-fw fa-up-long'" />
                                                 @else
-                                                    <i class="fas fa-fw fa-up-down" aria-hidden="true"></i>
+                                                    <x-ig::icon name="fa-solid fa-fw fa-up-down" />
                                                 @endif
                                                 <span class="grid-header-label">{{ $trans }}</span>
                                             </button>

@@ -12,7 +12,7 @@
         x-on:keydown.escape.document="fullscreen = true; toggleFullscreen()"
         x-on:fullscreen.window="$el.classList.toggle('active', $event.detail.fullscreen)"
     >
-        <span x-show="! fullscreen" title="{{ __('model-browser::global.fullscreen') }}"><i class="fa-solid fa-fw fa-expand"></i></span>
-        <span x-show="fullscreen" title="{{ __('model-browser::global.fullscreen-exit') }}"><i class="fa-solid fa-fw fa-compress"></i></span>
+        <span x-show="! fullscreen" title="{{ __('model-browser::global.fullscreen') }}"><x-ig::icon name="fa-solid fa-fw fa-expand" /></span>
+        <span x-show="fullscreen" title="{{ __('model-browser::global.fullscreen-exit') }}"><x-ig::icon name="fa-solid fa-fw fa-compress" /></span>
     </button>
 </div>

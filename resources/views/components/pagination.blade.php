@@ -6,8 +6,8 @@
     re-running the (potentially expensive) data query.
 --}}
 @php
-    $prevContent = '<i class="fas fa-fw fa-chevron-left" title="' . __('model-browser::pagination.previous') . '"></i>';
-    $nextContent = '<i class="fas fa-fw fa-chevron-right" title="' . __('model-browser::pagination.next') . '"></i>';
+    $prevContent = InternetGuru\LaravelCommon\View\Components\Icon::html('fa-solid fa-fw fa-chevron-left', ['title' => __('model-browser::pagination.previous')])->toHtml();
+    $nextContent = InternetGuru\LaravelCommon\View\Components\Icon::html('fa-solid fa-fw fa-chevron-right', ['title' => __('model-browser::pagination.next')])->toHtml();
 
     $firstPage = $skip === 0;
     $morePages = $data->hasMorePages();

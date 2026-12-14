@@ -36,6 +36,16 @@ Upgrading from 9.x, a major release:
 - Text and controls are no smaller than the base font size: the statistics icon is full size and the pagination buttons are no longer small.
 - The statistics icon of a list too long to count, and a disabled "load more", are readable instead of faded.
 
+## [9.7.0] - 2026-12-12
+
+_Stable release based on [9.7.0-rc.1]._
+
+## [9.7.0-rc.1] - 2026-12-12
+
+### Changed
+
+- The lists render their icons (sorting, filters, pagination, statistics, export, fullscreen) with laravel-common's `x-ig::icon`, so an application no longer registers them in Font Awesome; requires laravel-common 11.3 and allows 12.
+
 ## [9.6.0] - 2026-12-01
 
 _Stable release based on [9.6.0-rc.1]._
@@ -1231,6 +1241,8 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-model-browser/compare/staging...dev
+[9.7.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.6.0...v9.7.0
+[9.7.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v9.6.0
 [9.6.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.5.0...v9.6.0
 [9.6.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v9.5.0
 [9.5.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.4.0...v9.5.0
