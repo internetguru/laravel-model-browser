@@ -32,6 +32,7 @@ use InternetGuru\LaravelCommon\Traits\WatchesForChanges;
 use Internetguru\ModelBrowser\Exceptions\QueryTimeoutException;
 use Internetguru\ModelBrowser\Support\QueryDeadline;
 use Internetguru\ModelBrowser\Traits\HasSearchFilters;
+use InvalidArgumentException;
 use JsonSerializable;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -314,6 +315,10 @@ class BaseModelBrowser extends Component
     #[Locked]
     public array $perPageOptions = self::PER_PAGE_OPTIONS;
 
+    /** The most rows one page may hold, "load more" included, e.g. raised to print a whole month. */
+    #[Locked]
+    public int $perPageMax = self::PER_PAGE_MAX;
+
     /**
      * Auto-refresh interval in seconds. 0 = disabled.
      */
@@ -382,13 +387,8 @@ class BaseModelBrowser extends Component
      */
     public int $perPage = self::PER_PAGE_DEFAULT;
 
-    /**
-     * Rows the "load more" button has appended to the current page, on top of `perPage`.
-     *
-     * Paging is deliberately unaffected by this: the previous/next buttons always move by
-     * `perPage` and drop the extra rows, so a page is always the same size however much
-     * was loaded into the one before it.
-     */
+    /** Rows "load more" added to this page only: paging still moves by `perPage`, so pages keep one size. */
+    #[Locked]
     public int $extraRows = 0;
 
     #[Url(as: 'skip', except: 0)]
@@ -513,6 +513,9 @@ class BaseModelBrowser extends Component
         $this->statsLimit = $statsLimit ?? (int) config('model-browser.stats_limit');
         if (! empty($filters) && ! $filterSessionKey) {
             throw new Exception('Provide filterSessionKey when using filters configuration.');
+        }
+        if ($this->perPageMax < self::PER_PAGE_MIN) {
+            throw new InvalidArgumentException('perPageMax must be at least ' . self::PER_PAGE_MIN . '.');
         }
         $this->initializeFilters();
         $this->updatedPerPage();
@@ -1792,7 +1795,7 @@ class BaseModelBrowser extends Component
      */
     public function updatedPerPage()
     {
-        $this->perPage = max(self::PER_PAGE_MIN, min(self::PER_PAGE_MAX, $this->perPage));
+        $this->perPage = max(self::PER_PAGE_MIN, min($this->perPageMax, $this->perPage));
         $this->resetPage();
     }
 
@@ -1806,7 +1809,7 @@ class BaseModelBrowser extends Component
     public function loadMore(): void
     {
         $this->extraRows = max(0, min(
-            self::PER_PAGE_MAX - $this->perPage,
+            $this->perPageMax - $this->perPage,
             $this->extraRows + self::PER_PAGE_STEP,
         ));
     }
@@ -1816,7 +1819,7 @@ class BaseModelBrowser extends Component
      */
     public function windowSize(): int
     {
-        return $this->perPage + $this->extraRows;
+        return min($this->perPageMax, $this->perPage + $this->extraRows);
     }
 
     /**
@@ -2443,12 +2446,33 @@ class BaseModelBrowser extends Component
      */
     public function itemValue($item, $attribute)
     {
-        $formattedAttribute = "{$attribute}Formatted";
-        if (isset($item->{$formattedAttribute})) {
-            return $item->{$formattedAttribute};
+        if ($this->hasFormatted($item, $attribute)) {
+            return $item->{"{$attribute}Formatted"};
         }
 
         return Arr::get($item, $attribute);
+    }
+
+    /**
+     * The value of an attribute as HTML: a `formats` function returns markup, any other value is escaped.
+     *
+     * @param  Model  $item
+     * @param  string  $attribute
+     */
+    public function itemHtml($item, $attribute): string
+    {
+        $value = $this->itemValue($item, $attribute);
+
+        return $this->hasFormatted($item, $attribute) ? (string) $value : e($value ?? '');
+    }
+
+    /**
+     * @param  Model  $item
+     */
+    protected function hasFormatted($item, string $attribute): bool
+    {
+        // Only a configured format counts: a model accessor of the same name is data, escaped like any value
+        return isset($this->formats[$attribute]) && isset($item->{"{$attribute}Formatted"});
     }
 
     /**
