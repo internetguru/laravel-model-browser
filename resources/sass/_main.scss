@@ -73,7 +73,7 @@ $notice-max-width: 28em !default;
             text-align: start;
             cursor: pointer;
 
-            &:has(.grid-row-toggle:focus-visible) {
+            &:focus-visible {
                 outline: medium solid var(--bs-link-color, #0d6efd);
                 outline-offset: 0.125rem;
                 border-radius: 0.125rem;
@@ -110,6 +110,17 @@ $notice-max-width: 28em !default;
         .grid-row--expandable {
             cursor: pointer;
 
+            // The toggle goes before the first cell's value, on its line
+            > .grid-cell:first-child {
+                display: flex;
+                align-items: center;
+
+                > span {
+                    flex: 1;
+                    min-width: 0;
+                }
+            }
+
             &:has(.grid-row-toggle:focus-visible) {
                 outline: medium solid var(--bs-primary, #0d6efd);
                 outline-offset: -0.1875rem;
@@ -124,13 +135,16 @@ $notice-max-width: 28em !default;
             justify-content: center;
             width: 1.25rem;
             height: 1.25rem;
-            margin-right: 0.375rem;
+            margin-inline-end: 0.375rem;
             padding: 0;
             border: 0;
             background: none;
             color: var(--bs-primary, #0d6efd);
+        }
 
-            &:focus-visible {
+        // The row shows the toggle's focus where the browser can tell
+        @supports selector(:has(*)) {
+            .grid-row-toggle:focus-visible {
                 outline: none;
             }
         }
@@ -188,9 +202,18 @@ $notice-max-width: 28em !default;
             }
         }
 
+        // Kept in the visible part of a table that scrolls sideways; clipped only while it grows or shrinks
         .grid-row-detail-cell {
+            position: sticky;
+            left: 0;
+            width: min(100%, 100vw);
             min-height: 0;
             overflow: hidden;
+            white-space: normal;
+        }
+
+        .grid-row-detail.is-settled .grid-row-detail-cell {
+            overflow: visible;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -456,7 +479,7 @@ $notice-max-width: 28em !default;
 
             &.active,
             &:hover,
-            &:has(.grid-row-toggle:focus-visible) {
+            &:focus-visible {
                 color: var(--bs-link-hover-color, #0a58ca);
             }
         }
@@ -468,7 +491,7 @@ $notice-max-width: 28em !default;
 
             &.active,
             &:hover,
-            &:has(.grid-row-toggle:focus-visible) {
+            &:focus-visible {
                 color: var(--bs-gray-900, #212529);
             }
         }

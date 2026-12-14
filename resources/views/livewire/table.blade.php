@@ -181,6 +181,8 @@
                             @endphp
                             @php
                                 $rowKey = $rowKeys[$index];
+                                $expandable = $this->expandsRow($rowKey);
+                                $detailId = $expandable ? $this->rowDetailId($rowKey) : '';
                             @endphp
                             <div
                                 wire:key="{{ $rowKey }}"
@@ -188,35 +190,74 @@
                                     'grid-row',
                                     'grid-row-light' => ! $groupsRows && ($index / $lightDarkStep) % 2 == 1,
                                     'grid-row--group-start' => $groupsRows && $position === 0,
-                                    'grid-row--expandable' => $rowDetail !== '',
+                                    'grid-row--expandable' => $expandable,
                                     $rowClass => $rowClass !== '',
                                 ])
                                 role="row"
-                                @if ($rowDetail !== '')
-                                    x-data="{ open: false, loaded: false, loading: false, async toggle() {
-                                        this.open = ! this.open;
-                                        const detail = this.$root.nextElementSibling;
-                                        if (this.open && ! this.loaded) {
+                                @if ($expandable)
+                                    data-row-key="{{ $rowKey }}"
+                                    data-row-version="{{ $this->rowVersion($row) }}"
+                                    x-data="{
+                                        open: false,
+                                        loading: false,
+                                        request: null,
+                                        version: null,
+                                        detail() {
+                                            return this.$root.nextElementSibling;
+                                        },
+                                        async load() {
+                                            const version = this.$root.dataset.rowVersion;
                                             const slow = setTimeout(() => this.loading = true, 150);
+                                            this.detail().setAttribute('aria-busy', 'true');
+                                            this.request ??= $wire.rowDetailHtml(this.$root.dataset.rowKey);
                                             try {
-                                                detail.firstElementChild.innerHTML = await $wire.rowDetailHtml('{{ $rowKey }}');
-                                                this.loaded = true;
+                                                const html = await this.request;
+                                                if (html === '') {
+                                                    return false;
+                                                }
+                                                this.detail().firstElementChild.innerHTML = html;
+                                                this.version = version;
+                                                return true;
+                                            } catch {
+                                                return false;
                                             } finally {
                                                 clearTimeout(slow);
                                                 this.loading = false;
+                                                this.request = null;
+                                                this.detail().removeAttribute('aria-busy');
                                             }
-                                        }
-                                        if (this.open) {
-                                            detail.hidden = false;
-                                            detail.offsetHeight;
-                                            detail.classList.add('is-open');
-                                        } else {
-                                            detail.classList.remove('is-open');
-                                            setTimeout(() => detail.hidden = ! this.open, 200);
-                                        }
-                                    } }"
+                                        },
+                                        async toggle(event = null) {
+                                            if (event && (event.target.closest('a, button, input, select, textarea, label, summary, [role=button]') || getSelection().toString() !== '')) {
+                                                return;
+                                            }
+                                            this.open = ! this.open;
+                                            if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
+                                                this.open = false;
+                                            }
+                                            this.show();
+                                        },
+                                        show() {
+                                            const detail = this.detail();
+                                            const settle = () => this.open ? detail.classList.add('is-settled') : detail.hidden = true;
+                                            detail.classList.remove('is-settled');
+                                            if (this.open) {
+                                                detail.hidden = false;
+                                                detail.offsetHeight;
+                                            }
+                                            detail.classList.toggle('is-open', this.open);
+                                            detail.addEventListener('transitionend', settle, { once: true });
+                                            setTimeout(settle, 300);
+                                        },
+                                        async refresh() {
+                                            if (this.open && this.version !== this.$root.dataset.rowVersion) {
+                                                await this.load();
+                                            }
+                                        },
+                                    }"
+                                    x-init="new MutationObserver(() => refresh()).observe($el, { attributes: true, attributeFilter: ['data-row-version'] })"
                                     x-bind:class="{ 'is-open': open }"
-                                    x-on:click="toggle()"
+                                    x-on:click="toggle($event)"
                                 @endif
                             >
                                 @foreach($viewAttributes as $column => $trans)
@@ -234,13 +275,13 @@
                                         ])
                                         role="cell"
                                         @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif
-                                    >@if ($rowDetail !== '' && $loop->first)<button
+                                    >@if ($expandable && $loop->first)<button
                                         type="button"
                                         class="grid-row-toggle"
                                         aria-expanded="false"
                                         x-bind:aria-expanded="open"
                                         x-bind:class="{ 'is-loading': loading }"
-                                        aria-controls="{{ $rowKey }}-detail"
+                                        aria-controls="{{ $detailId }}"
                                         x-on:click.stop="toggle()"
                                     ><span class="grid-row-toggle-icon" aria-hidden="true"></span><span class="grid-row-toggle-spinner" aria-hidden="true"></span><span class="visually-hidden">{{ __('model-browser::global.row-detail') }}</span></button>@endif<span>@if ($repeated)<span class="visually-hidden">{!!
                                         $this->itemHtml($row, $column)
@@ -249,8 +290,8 @@
                                     !!}@endif</span></div>
                                 @endforeach
                             </div>
-                            @if ($rowDetail !== '')
-                                <div wire:key="{{ $rowKey }}-detail" id="{{ $rowKey }}-detail" class="grid-row-detail" role="row" wire:ignore hidden>
+                            @if ($expandable)
+                                <div wire:key="{{ $rowKey }}-detail" id="{{ $detailId }}" class="grid-row-detail" role="row" wire:ignore hidden>
                                     <div class="grid-row-detail-cell" role="cell"></div>
                                 </div>
                             @endif

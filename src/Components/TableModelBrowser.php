@@ -4,7 +4,9 @@ namespace Internetguru\ModelBrowser\Components;
 
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use Livewire\Attributes\Async;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 
@@ -208,10 +210,11 @@ class TableModelBrowser extends BaseModelBrowser
     }
 
     /** The detail view of a row on the current page, rendered without rendering the table again. */
+    #[Async]
     #[Renderless]
     public function rowDetailHtml(string $key): string
     {
-        if ($this->rowDetail === '') {
+        if (! $this->expandsRow($key)) {
             return '';
         }
         $index = array_search($key, $this->rowKeys($this->rows), true);
@@ -219,7 +222,37 @@ class TableModelBrowser extends BaseModelBrowser
             return '';
         }
 
-        return view($this->rowDetail, ['row' => $this->rows->items()[$index], 'browser' => $this])->render();
+        /** @var view-string $view checked by expandsRow() */
+        $view = $this->rowDetail;
+
+        return view($view, ['row' => $this->rows->items()[$index], 'browser' => $this])->render();
+    }
+
+    /** Only a row keyed by its model opens: a row keyed by its position would show another record's detail once the page changes. */
+    public function expandsRow(string $key): bool
+    {
+        if ($this->rowDetail === '') {
+            return false;
+        }
+        if (! view()->exists($this->rowDetail)) {
+            throw new InvalidArgumentException("rowDetail view '{$this->rowDetail}' does not exist.");
+        }
+
+        return str_starts_with($key, 'mb-row-k');
+    }
+
+    /** Changes with the row's data, so an opened detail loads again when its row does. */
+    public function rowVersion(mixed $row): string
+    {
+        $data = $row instanceof Model ? $row->getAttributes() : $row;
+
+        return hash('xxh3', (string) json_encode($data, JSON_PARTIAL_OUTPUT_ON_ERROR));
+    }
+
+    /** An element id of a row's detail, unique on the page whatever the row's key holds. */
+    public function rowDetailId(string $key): string
+    {
+        return $this->getId() . '-' . preg_replace('/[^\w-]/', '_', $key) . '-detail';
     }
 
     public function columnClass(string $column): string

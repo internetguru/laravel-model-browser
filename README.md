@@ -312,10 +312,10 @@ public static function rowClass(ReportRow $row): string
 
 #### `rowDetail`
 
-A Blade view shown under a row once it is opened: a click on the row, or Enter or Space on it, opens and closes it in the browser. The first opening loads the detail from the server without rendering the table again, so a long table stays quick; the detail is kept while the table does not change it. The view gets the row (the model, `formats` applied) as `$row` and the browser as `$browser`, so a subclass can offer a method that loads what the detail needs. It spans every column and is not printed. The row gets `grid-row--expandable` and `is-open` when open; its first cell starts with a chevron button (labeled "Details" for screen readers, with `aria-expanded`) that turns while open and shows a spinner while a slow detail loads; the detail grows open, and the row is outlined while the button has focus. Style the open state and any arrow in the application:
+A Blade view shown under a row once it is opened. The view gets the row (the model, `formats` applied) as `$row` and the browser as `$browser`, so a subclass can offer a method that loads what the detail needs:
 
-```php
-row-detail="report.row-detail"
+```blade
+<livewire:report-browser model="App\Models\ReportRow" row-detail="report.row-detail" />
 ```
 
 ```blade
@@ -323,6 +323,12 @@ row-detail="report.row-detail"
 @php $detail = $browser->detail($row); @endphp
 <div class="report-detail">…</div>
 ```
+
+- **Opening.** A chevron button at the start of the first cell, or a click anywhere else on the row, opens and closes it in the browser; a click on a link, button or form field in the row, or one that ends a text selection, does not. The button is labeled "Details" for screen readers and carries `aria-expanded`, so Enter and Space work on it; the row is outlined while it has focus.
+- **Loading.** The first opening loads the detail from the server without rendering the table again (`rowDetailHtml`, renderless and async), so a long table stays quick. A spinner replaces the chevron when it takes longer than 150 ms. When the row's data changes, an open detail loads again and a closed one loads on its next opening.
+- **Rows.** Only rows keyed by their model open: a row keyed by its position (no unique model key on the page) gets no toggle, since the position would point to another record once the page changes. Only rows on the current page load a detail.
+- **Looks.** The row gets `grid-row--expandable`, and `is-open` while open; the detail spans every column, grows open (no animation with reduced motion), stays within the visible width of a table that scrolls sideways, and is not printed. Style the open row and the detail in the application.
+- **Limits.** The detail is inserted as HTML: a `<script>` in it does not run, so keep it static markup. A missing view throws an `InvalidArgumentException` when the table renders.
 
 #### `columnClasses`
 
