@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A table opens a row to show a detail view under it (`rowDetail`), by click, Enter or Space; it opens in the browser and loads only the detail, not the whole table, and is not printed.
+
 ## [10.0.0] - 2026-12-14
 
 _Stable release based on [10.0.0-rc.1]._

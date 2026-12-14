@@ -310,6 +310,20 @@ public static function rowClass(ReportRow $row): string
 }
 ```
 
+#### `rowDetail`
+
+A Blade view shown under a row once it is opened: a click on the row, or Enter or Space on it, opens and closes it in the browser. The first opening loads the detail from the server without rendering the table again, so a long table stays quick; the detail is kept while the table does not change it. The view gets the row (the model, `formats` applied) as `$row` and the browser as `$browser`, so a subclass can offer a method that loads what the detail needs. It spans every column and is not printed. The row gets `grid-row--expandable` and `is-open` when open; its first cell starts with a chevron button (labeled "Details" for screen readers, with `aria-expanded`) that turns while open and shows a spinner while a slow detail loads; the detail grows open, and the row is outlined while the button has focus. Style the open state and any arrow in the application:
+
+```php
+row-detail="report.row-detail"
+```
+
+```blade
+{{-- resources/views/report/row-detail.blade.php --}}
+@php $detail = $browser->detail($row); @endphp
+<div class="report-detail">…</div>
+```
+
 #### `columnClasses`
 
 Extra classes on every cell of a column, its header cell included, e.g. to tint a key column:

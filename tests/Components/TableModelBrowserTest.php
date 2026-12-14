@@ -2,15 +2,18 @@
 
 namespace Tests\Components;
 
+use App\Models\AccessorUser;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\View\ViewException;
 use Internetguru\ModelBrowser\Components\TableModelBrowser;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class TableModelBrowserTest extends TestCase
@@ -683,7 +686,7 @@ class TableModelBrowserTest extends TestCase
         User::factory()->create(['name' => 'Anna']);
 
         $component = Livewire::test(TableModelBrowser::class, [
-            'model' => \App\Models\AccessorUser::class,
+            'model' => AccessorUser::class,
             'viewAttributes' => ['name' => 'Name'],
             'statsAttributes' => [],
         ]);
@@ -709,7 +712,7 @@ class TableModelBrowserTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedColumnGroups')]
+    #[DataProvider('malformedColumnGroups')]
     public function test_malformed_column_groups_are_refused(array $columnGroups)
     {
         $this->expectException(ViewException::class);
@@ -856,6 +859,70 @@ class TableModelBrowserTest extends TestCase
             'model' => User::class,
             'rowClass' => 'noSuchFunction',
         ]);
+    }
+
+    public function test_a_row_loads_its_detail_without_rendering_the_table()
+    {
+        View::addLocation(__DIR__ . '/../src/resources/views');
+        User::query()->delete();
+        $bob = User::factory()->create(['name' => 'Bob']);
+        $key = "mb-row-k{$bob->id}";
+
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'rowDetail' => 'row-detail',
+            'statsAttributes' => [],
+        ]);
+        $component->assertSeeHtml('aria-expanded="false"')
+            ->assertSeeHtml('aria-controls="' . $key . '-detail"')
+            ->assertSeeHtml('id="' . $key . '-detail"')
+            ->assertDontSeeHtml('test-detail');
+
+        $this->assertStringContainsString('Detail of Bob in ' . TableModelBrowser::class, $component->instance()->rowDetailHtml($key));
+    }
+
+    public function test_rows_do_not_open_without_a_detail_view()
+    {
+        User::query()->delete();
+        $bob = User::factory()->create(['name' => 'Bob']);
+
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'statsAttributes' => [],
+        ])->assertDontSeeHtml('aria-expanded');
+
+        $this->assertSame('', $component->instance()->rowDetailHtml("mb-row-k{$bob->id}"));
+    }
+
+    public function test_the_detail_view_cannot_be_set_by_the_browser()
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test(TableModelBrowser::class, ['model' => User::class, 'rowDetail' => 'row-detail'])
+            ->set('rowDetail', 'welcome');
+    }
+
+    public function test_only_rows_on_the_page_load_a_detail()
+    {
+        View::addLocation(__DIR__ . '/../src/resources/views');
+        User::query()->delete();
+        $users = User::factory()->count(4)->create();
+
+        $browser = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'rowDetail' => 'row-detail',
+            'statsAttributes' => [],
+            'perPage' => 3,
+        ])->instance();
+
+        $shown = $browser->rows->items()[0]->id;
+        $hidden = $users->pluck('id')->diff(collect($browser->rows->items())->pluck('id'))->first();
+        $this->assertNotSame('', $browser->rowDetailHtml("mb-row-k{$shown}"));
+        $this->assertSame('', $browser->rowDetailHtml("mb-row-k{$hidden}"));
+        $this->assertSame('', $browser->rowDetailHtml('x" onclick="alert(1)'));
     }
 
     public function test_column_classes_mark_every_cell_of_a_column()

@@ -71,6 +71,7 @@ return [
             'count' => 'POČET',
         ],
     ],
+    'row-detail' => 'Podrobnosti',
     'download-csv' => [
         'label' => 'Stáhnout vše',
         'label-limited' => 'Stáhnout :limit',

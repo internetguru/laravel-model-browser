@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 
 class TableModelBrowser extends BaseModelBrowser
 {
@@ -38,6 +39,10 @@ class TableModelBrowser extends BaseModelBrowser
     /** @var array<string, string> column => classes of its cells, header included */
     #[Locked]
     public array $columnClasses = [];
+
+    /** A view shown under a row once it is opened, given the row as `$row` and the browser as `$browser`. */
+    #[Locked]
+    public string $rowDetail = '';
 
     /**
      * @param  array<string, string>  $viewAttributes
@@ -200,6 +205,21 @@ class TableModelBrowser extends BaseModelBrowser
         }
 
         return self::classTokens((string) call_user_func($this->rowClass, $row));
+    }
+
+    /** The detail view of a row on the current page, rendered without rendering the table again. */
+    #[Renderless]
+    public function rowDetailHtml(string $key): string
+    {
+        if ($this->rowDetail === '') {
+            return '';
+        }
+        $index = array_search($key, $this->rowKeys($this->rows), true);
+        if ($index === false) {
+            return '';
+        }
+
+        return view($this->rowDetail, ['row' => $this->rows->items()[$index], 'browser' => $this])->render();
     }
 
     public function columnClass(string $column): string

@@ -71,6 +71,7 @@ return [
             'count' => 'COUNT',
         ],
     ],
+    'row-detail' => 'Details',
     'download-csv' => [
         'label' => 'Download all',
         'label-limited' => 'Download :limit',

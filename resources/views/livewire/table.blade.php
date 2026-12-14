@@ -179,15 +179,45 @@
                                 $row = $rowItems[$index];
                                 $rowClass = $this->rowClassFor($row);
                             @endphp
+                            @php
+                                $rowKey = $rowKeys[$index];
+                            @endphp
                             <div
-                                wire:key="{{ $rowKeys[$index] }}"
+                                wire:key="{{ $rowKey }}"
                                 @class([
                                     'grid-row',
                                     'grid-row-light' => ! $groupsRows && ($index / $lightDarkStep) % 2 == 1,
                                     'grid-row--group-start' => $groupsRows && $position === 0,
+                                    'grid-row--expandable' => $rowDetail !== '',
                                     $rowClass => $rowClass !== '',
                                 ])
                                 role="row"
+                                @if ($rowDetail !== '')
+                                    x-data="{ open: false, loaded: false, loading: false, async toggle() {
+                                        this.open = ! this.open;
+                                        const detail = this.$root.nextElementSibling;
+                                        if (this.open && ! this.loaded) {
+                                            const slow = setTimeout(() => this.loading = true, 150);
+                                            try {
+                                                detail.firstElementChild.innerHTML = await $wire.rowDetailHtml('{{ $rowKey }}');
+                                                this.loaded = true;
+                                            } finally {
+                                                clearTimeout(slow);
+                                                this.loading = false;
+                                            }
+                                        }
+                                        if (this.open) {
+                                            detail.hidden = false;
+                                            detail.offsetHeight;
+                                            detail.classList.add('is-open');
+                                        } else {
+                                            detail.classList.remove('is-open');
+                                            setTimeout(() => detail.hidden = ! this.open, 200);
+                                        }
+                                    } }"
+                                    x-bind:class="{ 'is-open': open }"
+                                    x-on:click="toggle()"
+                                @endif
                             >
                                 @foreach($viewAttributes as $column => $trans)
                                     @php
@@ -204,13 +234,26 @@
                                         ])
                                         role="cell"
                                         @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif
-                                    ><span>@if ($repeated)<span class="visually-hidden">{!!
+                                    >@if ($rowDetail !== '' && $loop->first)<button
+                                        type="button"
+                                        class="grid-row-toggle"
+                                        aria-expanded="false"
+                                        x-bind:aria-expanded="open"
+                                        x-bind:class="{ 'is-loading': loading }"
+                                        aria-controls="{{ $rowKey }}-detail"
+                                        x-on:click.stop="toggle()"
+                                    ><span class="grid-row-toggle-icon" aria-hidden="true"></span><span class="grid-row-toggle-spinner" aria-hidden="true"></span><span class="visually-hidden">{{ __('model-browser::global.row-detail') }}</span></button>@endif<span>@if ($repeated)<span class="visually-hidden">{!!
                                         $this->itemHtml($row, $column)
                                     !!}</span>@else{!!
                                         $this->itemHtml($row, $column)
                                     !!}@endif</span></div>
                                 @endforeach
                             </div>
+                            @if ($rowDetail !== '')
+                                <div wire:key="{{ $rowKey }}-detail" id="{{ $rowKey }}-detail" class="grid-row-detail" role="row" wire:ignore hidden>
+                                    <div class="grid-row-detail-cell" role="cell"></div>
+                                </div>
+                            @endif
                         @endforeach
                         @if ($groupsRows)
                             </div>
