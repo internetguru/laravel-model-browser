@@ -20,33 +20,22 @@ class TableModelBrowser extends BaseModelBrowser
     #[Locked]
     public bool $fullscreen = true;
 
-    /**
-     * A header row above the column labels: group label => the column keys it spans.
-     *
-     * @var array<string, list<string>>
-     */
+    /** @var array<string, list<string>> group label => its column keys */
     #[Locked]
     public array $columnGroups = [];
 
-    /**
-     * The column whose equal values in consecutive rows make one group of rows,
-     * banded as one and with the value shown in its first row only.
-     */
     #[Locked]
     public string $groupBy = '';
 
-    /**
-     * The name of a function (`'rowClass'` or `'App\Support\Report::rowClass'`) that
-     * gets a row and returns extra classes for it.
-     */
+    /** The default sort keeps equal `groupBy` values together, so rows are grouped under it too. */
+    #[Locked]
+    public bool $defaultSortGroups = false;
+
+    /** @var ''|callable-string e.g. `'App\Support\Report::rowClass'`: a row => its classes */
     #[Locked]
     public string $rowClass = '';
 
-    /**
-     * Extra classes on every cell of a column, its header included.
-     *
-     * @var array<string, string>
-     */
+    /** @var array<string, string> column => classes of its cells, header included */
     #[Locked]
     public array $columnClasses = [];
 
@@ -92,6 +81,7 @@ class TableModelBrowser extends BaseModelBrowser
         string $groupBy = '',
         string $rowClass = '',
         array $columnClasses = [],
+        bool $defaultSortGroups = false,
     ) {
         parent::mount($model, $viewAttributes, $exportAttributes, $formats, $rawFormats, $alignments, $defaultSortColumn, $defaultSortDirection, $enableSort, $filters, $filterSessionKey, $refreshInterval, $with, $exportLimit, $statsAttributes, $statsLimit, $exportName, $statsTextAttributes, $title);
         $this->lightDarkStep = $lightDarkStep;
@@ -103,10 +93,31 @@ class TableModelBrowser extends BaseModelBrowser
         if ($groupBy !== '' && ! array_key_exists($groupBy, $this->viewAttributes)) {
             throw new InvalidArgumentException("groupBy '{$groupBy}' is not a column of the table.");
         }
+        $this->validateColumnGroups($columnGroups);
         $this->columnGroups = $columnGroups;
         $this->groupBy = $groupBy;
         $this->rowClass = $rowClass;
         $this->columnClasses = $columnClasses;
+        $this->defaultSortGroups = $defaultSortGroups;
+    }
+
+    /**
+     * @param  array<string, list<string>>  $columnGroups
+     */
+    protected function validateColumnGroups(array $columnGroups): void
+    {
+        $groupOf = [];
+        foreach ($columnGroups as $label => $columns) {
+            foreach ($columns as $column) {
+                if (! array_key_exists($column, $this->viewAttributes)) {
+                    throw new InvalidArgumentException("columnGroups '{$label}' column '{$column}' is not a column of the table.");
+                }
+                if (isset($groupOf[$column])) {
+                    throw new InvalidArgumentException("columnGroups column '{$column}' is in both '{$groupOf[$column]}' and '{$label}'.");
+                }
+                $groupOf[$column] = $label;
+            }
+        }
     }
 
     /**
@@ -125,7 +136,7 @@ class TableModelBrowser extends BaseModelBrowser
         $groupOf = [];
         foreach ($this->columnGroups as $label => $columns) {
             foreach ($columns as $column) {
-                $groupOf[$column] ??= (string) $label;
+                $groupOf[$column] = (string) $label;
             }
         }
 
@@ -146,9 +157,8 @@ class TableModelBrowser extends BaseModelBrowser
     }
 
     /**
-     * Rows are grouped only while they are sorted by the default sort column or by the
-     * group column itself; sorted by anything else, or not at all, equal values need not
-     * be next to each other.
+     * Rows are grouped only while sorted by the `groupBy` column, or by the default sort column
+     * with `defaultSortGroups`; under any other order equal values need not be next to each other.
      */
     public function groupsRows(): bool
     {
@@ -156,13 +166,12 @@ class TableModelBrowser extends BaseModelBrowser
             return false;
         }
         $sortColumn = $this->enableSort ? $this->getActiveSortColumn() : $this->defaultSortColumn;
-
-        // Without any sort the order is undefined, equal values need not be next to each other
         if ($sortColumn === '') {
             return false;
         }
 
-        return $sortColumn === $this->defaultSortColumn || $sortColumn === $this->groupBy;
+        return $sortColumn === $this->groupBy
+            || ($this->defaultSortGroups && $sortColumn === $this->defaultSortColumn);
     }
 
     /**
@@ -194,7 +203,7 @@ class TableModelBrowser extends BaseModelBrowser
      */
     public function rowClassFor(mixed $row): string
     {
-        if ($this->rowClass === '' || ! is_callable($this->rowClass)) {
+        if ($this->rowClass === '') {
             return '';
         }
 
@@ -212,7 +221,7 @@ class TableModelBrowser extends BaseModelBrowser
      */
     protected static function classTokens(string $classes): string
     {
-        return trim((string) preg_replace(['/[^\w\- ]+/u', '/ {2,}/'], ['', ' '], $classes));
+        return implode(' ', preg_grep('/^[\w-]+$/u', preg_split('/\s+/u', $classes, -1, PREG_SPLIT_NO_EMPTY) ?: []) ?: []);
     }
 
     /**

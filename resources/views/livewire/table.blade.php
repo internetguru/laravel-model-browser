@@ -54,11 +54,7 @@
                 style="--grid-columns: {{ $this->generateGridColumns() }};"
             >
                 <div class="grid-head" role="rowgroup">
-                    {{--
-                        The column groups: a cell spans the columns of its group, an empty one stands
-                        above a column in none. Printed, the grid is a table and a cell cannot span
-                        there, so each spanned column gets a cell of its own, shown in print only.
-                    --}}
+                    {{-- A printed table cannot span cells: the --continued cells stand in for the spanned columns --}}
                     @if ($columnGroupCells = $this->columnGroupCells())
                         <div class="grid-header-groups" role="row">
                             @foreach ($columnGroupCells as $groupCell)
@@ -171,11 +167,6 @@
                         $rowItems = $this->rows->items();
                         $groupsRows = $this->groupsRows();
                     @endphp
-                    {{--
-                        Grouped, each run of rows with the same `groupBy` value is a row group of its
-                        own, banded as one; the group's value is shown in its first row and read out
-                        to a screen reader in the others. Not grouped, it is one run of every row.
-                    --}}
                     @foreach ($this->rowGroups($this->rows) as $groupIndex => $group)
                         @if ($groupsRows)
                             <div

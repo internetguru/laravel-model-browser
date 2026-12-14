@@ -6,26 +6,35 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+Upgrading from 9.x, a major release:
+
+- Give a column a `formats` function where its value is HTML to render; plain values are now escaped.
+- Update styles and tests that rely on the old header markup or on the inline `grid-template-columns`, now the `--grid-columns` custom property.
+- Wrap an application rule setting `display` on `.model-browser-table .grid-cell` in `@media screen`, so a printed table keeps its layout.
+- Add the new parameters to a subclass overriding `TableModelBrowser::mount()`.
+- Expect every table to look slightly different: sizes in `rem`, full-size pagination buttons and no faded states.
+
 ### Added
 
-- A table groups its columns under a second header row (`columnGroups`) and its consecutive rows with the same value of a column (`groupBy`), shown once and banded per group.
+- A table groups its columns under a second header row (`columnGroups`) and its consecutive rows with the same value of a column (`groupBy`), shown once and banded per group; rows are grouped while sorted by that column, or by the default sort with `defaultSortGroups`.
 - A table gives its rows classes from a function (`rowClass`) and the cells of a column classes of their own (`columnClasses`).
 - A table prints as a table whose header repeats on every page, without its controls; `perPageMax` lets an application put more rows on one page, e.g. all of them for printing.
-- A table has ARIA table roles, and its columns are sorted by keyboard.
+- A table has ARIA table roles, and a sortable column's label is a button.
 
 ### Changed
 
-- `TableModelBrowser::mount()` takes the new `columnGroups`, `groupBy`, `rowClass` and `columnClasses` parameters; a subclass overriding it must accept them.
-- A table's header rows are wrapped in `.grid-head`, no longer a direct child of `.grid-table`; grouped rows are wrapped in `.grid-group`; a column's sort switch is a `<button class="grid-sort">` holding its label. Styles relying on the old structure may need updating.
+- **Breaking:** A value without a `formats` function is shown escaped, as text; give a column whose value is HTML a `formats` function.
+- **Breaking:** `TableModelBrowser::mount()` takes the new `columnGroups`, `groupBy`, `defaultSortGroups`, `rowClass` and `columnClasses` parameters; a subclass overriding it must accept them.
+- **Breaking:** A table's header rows are wrapped in `.grid-head`, no longer a direct child of `.grid-table`; grouped rows are wrapped in `.grid-group`; a column's sort switch is a `<button class="grid-sort">` holding its label. Update styles relying on the old structure.
+- **Breaking:** The table's column layout is the `--grid-columns` custom property instead of an inline `grid-template-columns`; update tests asserting the inline style.
+- Sizes are in relative units instead of pixels, and the table's column layout and the card view are styled in Sass instead of inline styles.
 
 ### Fixed
 
-- A value without a `formats` function is shown escaped, as text; an application that relied on its markup being rendered must give the column a `formats` function.
 - The browser can no longer grow a page beyond the page limit by setting the rows added by "load more" itself.
 - A table spread over the whole window prints in full.
 - Text and controls are no smaller than the base font size: the statistics icon is full size and the pagination buttons are no longer small.
 - The statistics icon of a list too long to count, and a disabled "load more", are readable instead of faded.
-- Sizes are in relative units instead of pixels, and the table's column layout and the card view are styled in Sass instead of inline styles.
 
 ## [9.6.0] - 2026-12-01
 

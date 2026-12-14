@@ -315,10 +315,7 @@ class BaseModelBrowser extends Component
     #[Locked]
     public array $perPageOptions = self::PER_PAGE_OPTIONS;
 
-    /**
-     * The most rows one page may hold, "load more" included. An application may raise it,
-     * e.g. to put a whole month on one page for printing; at least `PER_PAGE_MIN`.
-     */
+    /** The most rows one page may hold, "load more" included, e.g. raised to print a whole month. */
     #[Locked]
     public int $perPageMax = self::PER_PAGE_MAX;
 
@@ -395,9 +392,7 @@ class BaseModelBrowser extends Component
      *
      * Paging is deliberately unaffected by this: the previous/next buttons always move by
      * `perPage` and drop the extra rows, so a page is always the same size however much
-     * was loaded into the one before it.
-     *
-     * Locked: only `loadMore()` grows it, within `perPageMax`.
+     * was loaded into the one before it. Locked: only `loadMore()` grows it.
      */
     #[Locked]
     public int $extraRows = 0;
@@ -2457,30 +2452,32 @@ class BaseModelBrowser extends Component
      */
     public function itemValue($item, $attribute)
     {
-        $formattedAttribute = "{$attribute}Formatted";
-        if (isset($item->{$formattedAttribute})) {
-            return $item->{$formattedAttribute};
+        if ($this->hasFormatted($item, $attribute)) {
+            return $item->{"{$attribute}Formatted"};
         }
 
         return Arr::get($item, $attribute);
     }
 
     /**
-     * The value of an attribute as HTML: a `formats` function's output as it is, since it
-     * returns markup, and any other value escaped.
+     * The value of an attribute as HTML: a `formats` function returns markup, any other value is escaped.
      *
      * @param  Model  $item
      * @param  string  $attribute
      */
     public function itemHtml($item, $attribute): string
     {
-        if (isset($item->{"{$attribute}Formatted"})) {
-            return (string) $item->{"{$attribute}Formatted"};
-        }
+        $value = $this->itemValue($item, $attribute);
 
-        $value = Arr::get($item, $attribute);
+        return $this->hasFormatted($item, $attribute) ? (string) $value : e($value ?? '');
+    }
 
-        return $value === null ? '' : e($value);
+    /**
+     * @param  Model  $item
+     */
+    protected function hasFormatted($item, string $attribute): bool
+    {
+        return isset($item->{"{$attribute}Formatted"});
     }
 
     /**

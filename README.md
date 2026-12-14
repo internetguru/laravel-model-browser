@@ -270,7 +270,7 @@ Custom CSS grid column widths per attribute. Defaults to `minmax(4em, 1fr)`:
 
 #### `columnGroups`
 
-A second header row above the column labels: group label => the column keys it spans. A group's cell spans its columns, ruled off underneath; a column in no group gets an empty cell. Columns of one group that are not next to each other get a cell each, with the same label. Labels are escaped:
+A second header row above the column labels: group label => the column keys it spans. A group's cell spans its columns, ruled off underneath; a column in no group gets an empty cell. Columns of one group that are not next to each other get a cell each, with the same label. Labels are escaped. Mounting throws when a column key is not one of `viewAttributes` or is in two groups:
 
 ```php
 :columnGroups="[
@@ -285,16 +285,17 @@ A column whose equal values in consecutive rows make one group: a `role="rowgrou
 
 The group column must be one of `viewAttributes`. Rows are compared by its raw value, the `rawFormats` one when the column has it, not by what is shown; give it a `rawFormats` function to group values that differ in their raw form but belong together, such as times of one day.
 
-Rows are grouped only while they are sorted by `defaultSortColumn` or by the group column itself, in either direction; sorted by any other column, or not sorted at all, the table is a flat list again:
+Rows are grouped only while they are sorted by the group column itself, in either direction; sorted by any other column, or not sorted at all, the table is a flat list again. When sorting by `defaultSortColumn` keeps equal group values next to each other too, e.g. sorted by time and grouped by date, set `defaultSortGroups` to group under the default sort as well:
 
 ```php
 groupBy="date"
 defaultSortColumn="starts_at"
+:defaultSortGroups="true"
 ```
 
 #### `rowClass`
 
-The name of a function that gets a row (the model, `formats` applied) and returns extra classes for its row element: a global function, or a static method as `Class::method`. Mounting throws when it is not callable. Only letters, digits, `_`, `-` and spaces are kept of the classes, here and in `columnClasses`:
+The name of a function that gets a row (the model, `formats` applied) and returns extra classes for its row element: a global function, or a static method as `Class::method`. Mounting throws when it is not callable. The classes are split on whitespace and a class with any character but letters, digits, `_` and `-` is dropped, here and in `columnClasses`:
 
 ```php
 rowClass="App\Support\ReportRows::rowClass"

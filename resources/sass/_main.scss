@@ -556,8 +556,7 @@ $notice-max-width: 28em !default;
     margin-inline: auto;
 }
 
-// Printed, the grid is a table: its header is repeated on every page and a group of rows,
-// or a row, is not split between two. Only the rows are printed, not the controls around them.
+// Printed, the grid is a table whose header repeats on every page
 @media print {
     .model-browser-table {
         .model-browser__no-print,
@@ -621,8 +620,7 @@ $notice-max-width: 28em !default;
             padding-right: 0.75rem;
         }
 
-        // Each column of a group has a cell of its own and the rule runs under all of them;
-        // the label, taken out of the flow, runs on over the group's other cells.
+        // The label, out of the flow, runs on over the group's continued cells
         .grid-header-group {
             position: relative;
             padding: 0.25rem 0;

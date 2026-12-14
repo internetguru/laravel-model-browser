@@ -40,5 +40,5 @@ function rowClassOfUser(User $user)
 
 function rowClassWithAQuote(User $user)
 {
-    return 'x" onclick="y(\'alert(1)\')';
+    return 'x y" onclick="y(\'alert(1)\')';
 }
