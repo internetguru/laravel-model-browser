@@ -26,15 +26,15 @@
     </div>
     <div>
         @if ($firstPage)
-            <button class="btn btn-light btn-sm" disabled>{!! $prevContent !!}</button>
+            <button class="btn btn-light" disabled>{!! $prevContent !!}</button>
         @else
-            <button class="btn btn-light btn-sm" wire:click="previousPage" wire:loading.attr="disabled" rel="prev">{!! $prevContent !!}</button>
+            <button class="btn btn-light" wire:click="previousPage" wire:loading.attr="disabled" rel="prev">{!! $prevContent !!}</button>
         @endif
 
         @if ($morePages)
-            <button class="btn btn-light btn-sm" wire:click="nextPage" wire:loading.attr="disabled" rel="next">{!! $nextContent !!}</button>
+            <button class="btn btn-light" wire:click="nextPage" wire:loading.attr="disabled" rel="next">{!! $nextContent !!}</button>
         @else
-            <button class="btn btn-light btn-sm" disabled>{!! $nextContent !!}</button>
+            <button class="btn btn-light" disabled>{!! $nextContent !!}</button>
         @endif
     </div>
 </nav>
