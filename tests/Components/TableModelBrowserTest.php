@@ -629,7 +629,11 @@ class TableModelBrowserTest extends TestCase
 
     public function test_rows_are_grouped_by_the_default_sort_when_it_keeps_groups_together()
     {
-        $this->createNameRuns();
+        // Sorted by email, the names stay together: anna, anna, bob, bob, bob, cyril
+        User::query()->delete();
+        foreach (['Bob' => 'b2', 'Anna' => 'a1', 'Cyril' => 'c1', 'Bob ' => 'b1', 'Anna ' => 'a2', 'Bob  ' => 'b3'] as $name => $email) {
+            User::factory()->create(['name' => trim($name), 'email' => "{$email}@example.com"]);
+        }
 
         $component = Livewire::test(TableModelBrowser::class, $this->groupedParams([
             'viewAttributes' => ['id' => 'ID', 'name' => 'Name', 'email' => 'Email'],
@@ -637,7 +641,8 @@ class TableModelBrowserTest extends TestCase
             'defaultSortGroups' => true,
         ]));
         $this->assertTrue($component->instance()->groupsRows());
-        $this->assertSame([[0], [1], [2], [3], [4], [5]], $component->instance()->rowGroups($component->instance()->rows));
+        $this->assertSame([[0, 1], [2, 3, 4], [5]], $component->instance()->rowGroups($component->instance()->rows));
+        $this->assertSame(3, substr_count($this->markup($component), 'class="grid-group'));
 
         // Sorted by another column, it is not
         $component->set('sortColumn', 'id')->set('sortDirection', 'asc');
@@ -646,6 +651,69 @@ class TableModelBrowserTest extends TestCase
         // Sorted by the group column, it is
         $component->set('sortColumn', 'name');
         $this->assertTrue($component->instance()->groupsRows());
+    }
+
+    public function test_rows_are_grouped_by_the_default_sort_when_sorting_is_off()
+    {
+        $this->createNameRuns();
+
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams([
+            'defaultSortColumn' => 'email',
+            'defaultSortGroups' => true,
+            'enableSort' => false,
+        ]));
+        $this->assertTrue($component->instance()->groupsRows());
+
+        $without = Livewire::test(TableModelBrowser::class, $this->groupedParams([
+            'defaultSortColumn' => 'email',
+            'enableSort' => false,
+        ]));
+        $this->assertFalse($without->instance()->groupsRows());
+    }
+
+    public function test_default_sort_groups_needs_a_group_column()
+    {
+        $this->expectException(ViewException::class);
+        Livewire::test(TableModelBrowser::class, $this->groupedParams(['groupBy' => '', 'defaultSortGroups' => true]));
+    }
+
+    public function test_an_accessor_named_like_a_formatted_value_is_escaped()
+    {
+        User::query()->delete();
+        User::factory()->create(['name' => 'Anna']);
+
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => \App\Models\AccessorUser::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'statsAttributes' => [],
+        ]);
+        $html = $this->markup($component);
+        $this->assertStringNotContainsString('<b>Anna</b>', $html);
+        $this->assertStringContainsString('Anna', $html);
+    }
+
+    public function test_a_column_listed_twice_in_one_group_is_accepted()
+    {
+        $component = Livewire::test(TableModelBrowser::class, $this->groupedParams([
+            'columnGroups' => ['Person' => ['name', 'name', 'email']],
+        ]));
+        $this->assertSame([['label' => 'Person', 'columns' => ['name', 'email']]], $component->instance()->columnGroupCells());
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function malformedColumnGroups(): array
+    {
+        return [
+            'a string instead of a list' => [['Person' => 'name']],
+            'a nested list as a column' => [['Person' => [['name']]]],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformedColumnGroups')]
+    public function test_malformed_column_groups_are_refused(array $columnGroups)
+    {
+        $this->expectException(ViewException::class);
+        Livewire::test(TableModelBrowser::class, $this->groupedParams(['columnGroups' => $columnGroups]));
     }
 
     public function test_rows_are_not_grouped_without_a_group_column()
@@ -892,9 +960,10 @@ class TableModelBrowserTest extends TestCase
         $this->assertSame(25, $component->instance()->windowSize());
         $this->assertSame(25, substr_count($this->markup($component), 'role="cell"'));
 
-        // At the cap, nothing more is added
+        // At the cap, nothing more is added, and the button is gone
         $component->call('loadMore')->assertSet('extraRows', 5);
         $this->assertSame(25, substr_count($this->markup($component), 'role="cell"'));
+        $this->assertStringNotContainsString('model-browser__load-more', $this->markup($component));
 
         // A page already at the cap gets no extra rows
         $component->call('setPerPage', 25)->call('loadMore')->assertSet('extraRows', 0);

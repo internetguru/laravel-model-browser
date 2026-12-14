@@ -387,13 +387,7 @@ class BaseModelBrowser extends Component
      */
     public int $perPage = self::PER_PAGE_DEFAULT;
 
-    /**
-     * Rows the "load more" button has appended to the current page, on top of `perPage`.
-     *
-     * Paging is deliberately unaffected by this: the previous/next buttons always move by
-     * `perPage` and drop the extra rows, so a page is always the same size however much
-     * was loaded into the one before it. Locked: only `loadMore()` grows it.
-     */
+    /** Rows "load more" added to this page only: paging still moves by `perPage`, so pages keep one size. */
     #[Locked]
     public int $extraRows = 0;
 
@@ -2477,7 +2471,8 @@ class BaseModelBrowser extends Component
      */
     protected function hasFormatted($item, string $attribute): bool
     {
-        return isset($item->{"{$attribute}Formatted"});
+        // Only a configured format counts: a model accessor of the same name is data, escaped like any value
+        return isset($this->formats[$attribute]) && isset($item->{"{$attribute}Formatted"});
     }
 
     /**

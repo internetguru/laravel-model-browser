@@ -93,26 +93,33 @@ class TableModelBrowser extends BaseModelBrowser
         if ($groupBy !== '' && ! array_key_exists($groupBy, $this->viewAttributes)) {
             throw new InvalidArgumentException("groupBy '{$groupBy}' is not a column of the table.");
         }
-        $this->validateColumnGroups($columnGroups);
-        $this->columnGroups = $columnGroups;
+        if ($defaultSortGroups && ($groupBy === '' || $this->defaultSortColumn === '')) {
+            throw new InvalidArgumentException('defaultSortGroups needs both groupBy and defaultSortColumn.');
+        }
+        $this->columnGroups = $columnGroups ?: $this->columnGroups;
+        $this->validateColumnGroups($this->columnGroups);
         $this->groupBy = $groupBy;
         $this->rowClass = $rowClass;
         $this->columnClasses = $columnClasses;
         $this->defaultSortGroups = $defaultSortGroups;
     }
 
-    /**
-     * @param  array<string, list<string>>  $columnGroups
-     */
+    /** @param  array<mixed>  $columnGroups */
     protected function validateColumnGroups(array $columnGroups): void
     {
         $groupOf = [];
         foreach ($columnGroups as $label => $columns) {
+            if (! is_array($columns)) {
+                throw new InvalidArgumentException("columnGroups '{$label}' must be a list of columns.");
+            }
             foreach ($columns as $column) {
+                if (! is_string($column)) {
+                    throw new InvalidArgumentException("columnGroups '{$label}' must list columns by name.");
+                }
                 if (! array_key_exists($column, $this->viewAttributes)) {
                     throw new InvalidArgumentException("columnGroups '{$label}' column '{$column}' is not a column of the table.");
                 }
-                if (isset($groupOf[$column])) {
+                if (($groupOf[$column] ?? $label) !== $label) {
                     throw new InvalidArgumentException("columnGroups column '{$column}' is in both '{$groupOf[$column]}' and '{$label}'.");
                 }
                 $groupOf[$column] = $label;
@@ -120,13 +127,7 @@ class TableModelBrowser extends BaseModelBrowser
         }
     }
 
-    /**
-     * The cells of the column group row, one per run of adjacent columns in the same
-     * group, in the order of the columns: its label (null for columns in no group) and
-     * the columns it spans. A group whose columns are apart heads each run of them.
-     *
-     * @return list<array{label: ?string, columns: list<string>}>
-     */
+    /** @return list<array{label: ?string, columns: list<string>}> a group whose columns are apart heads each run */
     public function columnGroupCells(): array
     {
         if (empty($this->columnGroups)) {
@@ -136,7 +137,7 @@ class TableModelBrowser extends BaseModelBrowser
         $groupOf = [];
         foreach ($this->columnGroups as $label => $columns) {
             foreach ($columns as $column) {
-                $groupOf[$column] = (string) $label;
+                $groupOf[$column] ??= (string) $label;
             }
         }
 
@@ -156,10 +157,7 @@ class TableModelBrowser extends BaseModelBrowser
         return $cells;
     }
 
-    /**
-     * Rows are grouped only while sorted by the `groupBy` column, or by the default sort column
-     * with `defaultSortGroups`; under any other order equal values need not be next to each other.
-     */
+    /** Under any other order than `groupBy` (or an opted-in default) equal values need not be adjacent. */
     public function groupsRows(): bool
     {
         if ($this->groupBy === '') {
@@ -175,11 +173,8 @@ class TableModelBrowser extends BaseModelBrowser
     }
 
     /**
-     * The rows of the page split into runs of the same `groupBy` value, as lists of
-     * their indexes; a single group of every row when the rows are not grouped.
-     *
      * @param  iterable<int, mixed>  $rows
-     * @return list<list<int>>
+     * @return list<list<int>> runs of the same `groupBy` value; one run of every row when ungrouped
      */
     public function rowGroups(iterable $rows): array
     {
@@ -198,9 +193,6 @@ class TableModelBrowser extends BaseModelBrowser
         return $groups;
     }
 
-    /**
-     * The classes the `rowClass` function gives a row.
-     */
     public function rowClassFor(mixed $row): string
     {
         if ($this->rowClass === '') {
@@ -215,10 +207,7 @@ class TableModelBrowser extends BaseModelBrowser
         return self::classTokens($this->columnClasses[$column] ?? '');
     }
 
-    /**
-     * Class names only: the classes are printed in an attribute unescaped, and a class made
-     * of row data could otherwise close it and add attributes of its own.
-     */
+    /** Class names only: printed unescaped in an attribute, row data could otherwise add attributes. */
     protected static function classTokens(string $classes): string
     {
         return implode(' ', preg_grep('/^[\w-]+$/u', preg_split('/\s+/u', $classes, -1, PREG_SPLIT_NO_EMPTY) ?: []) ?: []);
