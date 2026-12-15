@@ -22,6 +22,95 @@
                     $wire.set('sortColumn', column);
                     $wire.set('sortDirection', 'asc');
                 }
+            },
+            rowDetail() {
+                return {
+                    open: false,
+                    loading: false,
+                    request: null,
+                    requestVersion: null,
+                    version: null,
+                    settleTimer: null,
+                    settleListener: null,
+                    init() {
+                        new MutationObserver(() => this.refresh()).observe(this.$root, { attributes: true, attributeFilter: ['data-row-version'] });
+                    },
+                    detail() {
+                        return this.$root.nextElementSibling;
+                    },
+                    async load() {
+                        if (! this.request) {
+                            this.requestVersion = this.$root.dataset.rowVersion;
+                            this.request = Promise.race([
+                                $wire.rowDetailHtml(this.$root.dataset.rowKey),
+                                new Promise((resolve, reject) => setTimeout(reject, 15000)),
+                            ]);
+                        }
+                        const request = this.request;
+                        const version = this.requestVersion;
+                        const slow = setTimeout(() => this.loading = true, 150);
+                        try {
+                            const html = await request;
+                            if (typeof html !== 'string') {
+                                if (html === null) {
+                                    $wire.$refresh();
+                                }
+                                return false;
+                            }
+                            this.detail().querySelector('.grid-row-detail-body').innerHTML = html;
+                            this.version = version;
+                        } catch {
+                            return false;
+                        } finally {
+                            clearTimeout(slow);
+                            this.loading = false;
+                            if (this.request === request) {
+                                this.request = null;
+                            }
+                        }
+                        return this.version === this.$root.dataset.rowVersion || this.load();
+                    },
+                    async toggle(event = null) {
+                        if (event && (event.defaultPrevented || getSelection().toString() !== '')) {
+                            return;
+                        }
+                        const control = event?.target.closest('a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], [tabindex], [data-bs-toggle], [wire\\:click], [x-on\\:click], [\\@click]');
+                        if (control && control !== this.$root && this.$root.contains(control)) {
+                            return;
+                        }
+                        this.open = ! this.open;
+                        if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
+                            this.open = false;
+                        }
+                        this.show();
+                    },
+                    show() {
+                        const detail = this.detail();
+                        clearTimeout(this.settleTimer);
+                        detail.removeEventListener('transitionend', this.settleListener);
+                        this.settleListener = (event) => {
+                            if (event && event.target !== detail) {
+                                return;
+                            }
+                            clearTimeout(this.settleTimer);
+                            detail.removeEventListener('transitionend', this.settleListener);
+                            this.open ? detail.classList.add('is-settled') : detail.hidden = true;
+                        };
+                        detail.classList.remove('is-settled');
+                        if (this.open) {
+                            detail.hidden = false;
+                            detail.offsetHeight;
+                        }
+                        detail.classList.toggle('is-open', this.open);
+                        detail.addEventListener('transitionend', this.settleListener);
+                        this.settleTimer = setTimeout(this.settleListener, 300);
+                    },
+                    async refresh() {
+                        if (this.open && this.version !== this.$root.dataset.rowVersion) {
+                            await this.load();
+                        }
+                    },
+                };
             }
         }"
     >
@@ -183,6 +272,7 @@
                                 $rowKey = $rowKeys[$index];
                                 $expandable = $this->expandsRow($rowKey);
                                 $detailId = $expandable ? $this->rowDetailId($rowKey) : '';
+                                $labelId = $expandable ? $this->rowLabelId($rowKey) : '';
                             @endphp
                             <div
                                 wire:key="{{ $rowKey }}"
@@ -197,65 +287,7 @@
                                 @if ($expandable)
                                     data-row-key="{{ $rowKey }}"
                                     data-row-version="{{ $this->rowVersion($row) }}"
-                                    x-data="{
-                                        open: false,
-                                        loading: false,
-                                        request: null,
-                                        version: null,
-                                        detail() {
-                                            return this.$root.nextElementSibling;
-                                        },
-                                        async load() {
-                                            const version = this.$root.dataset.rowVersion;
-                                            const slow = setTimeout(() => this.loading = true, 150);
-                                            this.detail().setAttribute('aria-busy', 'true');
-                                            this.request ??= $wire.rowDetailHtml(this.$root.dataset.rowKey);
-                                            try {
-                                                const html = await this.request;
-                                                if (html === '') {
-                                                    return false;
-                                                }
-                                                this.detail().firstElementChild.innerHTML = html;
-                                                this.version = version;
-                                                return true;
-                                            } catch {
-                                                return false;
-                                            } finally {
-                                                clearTimeout(slow);
-                                                this.loading = false;
-                                                this.request = null;
-                                                this.detail().removeAttribute('aria-busy');
-                                            }
-                                        },
-                                        async toggle(event = null) {
-                                            if (event && (event.target.closest('a, button, input, select, textarea, label, summary, [role=button]') || getSelection().toString() !== '')) {
-                                                return;
-                                            }
-                                            this.open = ! this.open;
-                                            if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
-                                                this.open = false;
-                                            }
-                                            this.show();
-                                        },
-                                        show() {
-                                            const detail = this.detail();
-                                            const settle = () => this.open ? detail.classList.add('is-settled') : detail.hidden = true;
-                                            detail.classList.remove('is-settled');
-                                            if (this.open) {
-                                                detail.hidden = false;
-                                                detail.offsetHeight;
-                                            }
-                                            detail.classList.toggle('is-open', this.open);
-                                            detail.addEventListener('transitionend', settle, { once: true });
-                                            setTimeout(settle, 300);
-                                        },
-                                        async refresh() {
-                                            if (this.open && this.version !== this.$root.dataset.rowVersion) {
-                                                await this.load();
-                                            }
-                                        },
-                                    }"
-                                    x-init="new MutationObserver(() => refresh()).observe($el, { attributes: true, attributeFilter: ['data-row-version'] })"
+                                    x-data="rowDetail()"
                                     x-bind:class="{ 'is-open': open }"
                                     x-on:click="toggle($event)"
                                 @endif
@@ -281,9 +313,11 @@
                                         aria-expanded="false"
                                         x-bind:aria-expanded="open"
                                         x-bind:class="{ 'is-loading': loading }"
+                                        x-bind:aria-busy="loading"
                                         aria-controls="{{ $detailId }}"
+                                        aria-describedby="{{ $labelId }}"
                                         x-on:click.stop="toggle()"
-                                    ><span class="grid-row-toggle-icon" aria-hidden="true"></span><span class="grid-row-toggle-spinner" aria-hidden="true"></span><span class="visually-hidden">{{ __('model-browser::global.row-detail') }}</span></button>@endif<span>@if ($repeated)<span class="visually-hidden">{!!
+                                    ><span class="grid-row-toggle-icon" aria-hidden="true"></span><span class="grid-row-toggle-spinner" aria-hidden="true"></span><span class="visually-hidden">{{ __('model-browser::global.row-detail') }}</span></button>@endif<span @if ($expandable && $loop->first) id="{{ $labelId }}" @endif>@if ($repeated)<span class="visually-hidden">{!!
                                         $this->itemHtml($row, $column)
                                     !!}</span>@else{!!
                                         $this->itemHtml($row, $column)
@@ -291,8 +325,8 @@
                                 @endforeach
                             </div>
                             @if ($expandable)
-                                <div wire:key="{{ $rowKey }}-detail" id="{{ $detailId }}" class="grid-row-detail" role="row" wire:ignore hidden>
-                                    <div class="grid-row-detail-cell" role="cell"></div>
+                                <div wire:key="mb-detail-{{ $rowKey }}" id="{{ $detailId }}" class="grid-row-detail" role="row" wire:ignore hidden>
+                                    <div class="grid-row-detail-cell" role="cell" aria-colspan="{{ count($viewAttributes) }}"><div class="grid-row-detail-body"></div></div>
                                 </div>
                             @endif
                         @endforeach

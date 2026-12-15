@@ -879,6 +879,8 @@ class TableModelBrowserTest extends TestCase
             ->assertSeeHtml('aria-controls="' . $detailId . '"')
             ->assertSeeHtml('id="' . $detailId . '"')
             ->assertSeeHtml('data-row-key="' . $key . '"')
+            ->assertSeeHtml('aria-describedby="' . $component->instance()->rowLabelId($key) . '"')
+            ->assertSeeHtml('wire:key="mb-detail-' . $key . '"')
             ->assertDontSeeHtml("rowDetailHtml('")
             ->assertDontSeeHtml('test-detail');
 
@@ -898,7 +900,7 @@ class TableModelBrowserTest extends TestCase
             'statsAttributes' => [],
         ])->assertDontSeeHtml('aria-expanded')
             ->call('rowDetailHtml', "mb-row-k{$bob->id}")
-            ->assertReturned('');
+            ->assertReturned(null);
     }
 
     public function test_the_detail_view_cannot_be_set_by_the_browser()
@@ -912,7 +914,7 @@ class TableModelBrowserTest extends TestCase
 
     public function test_a_missing_detail_view_fails_when_the_table_renders()
     {
-        User::factory()->create();
+        User::query()->delete();
         $this->expectExceptionMessage("rowDetail view 'no-such-view' does not exist.");
 
         Livewire::test(TableModelBrowser::class, ['model' => User::class, 'rowDetail' => 'no-such-view', 'statsAttributes' => []]);
@@ -935,8 +937,8 @@ class TableModelBrowserTest extends TestCase
 
         $component->call('rowDetailHtml', "mb-row-k{$firstPage[0]}")->assertReturned(fn (string $html) => $html !== '');
         $component->call('nextPage')
-            ->call('rowDetailHtml', "mb-row-k{$firstPage[0]}")->assertReturned('')
-            ->call('rowDetailHtml', 'x" onclick="alert(1)')->assertReturned('');
+            ->call('rowDetailHtml', "mb-row-k{$firstPage[0]}")->assertReturned(null)
+            ->call('rowDetailHtml', 'x" onclick="alert(1)')->assertReturned(null);
     }
 
     public function test_rows_keyed_by_their_position_do_not_open()
@@ -955,7 +957,7 @@ class TableModelBrowserTest extends TestCase
         ])->assertSeeHtml('wire:key="mb-row-i0"')
             ->assertDontSeeHtml('data-row-key="mb-row-i0"')
             ->call('rowDetailHtml', 'mb-row-i0')
-            ->assertReturned('');
+            ->assertReturned(null);
     }
 
     public function test_a_row_version_follows_its_data()
@@ -965,8 +967,20 @@ class TableModelBrowserTest extends TestCase
         $before = $browser->rowVersion($bob);
 
         $this->assertSame($before, $browser->rowVersion($bob->fresh()));
+        $this->assertSame($before, $browser->rowVersion($bob->fresh()->forceFill(['password' => 'changed'])));
         $bob->update(['name' => 'Robert']);
         $this->assertNotSame($before, $browser->rowVersion($bob->fresh()));
+    }
+
+    public function test_a_subclass_with_its_own_mount_opens_rows()
+    {
+        View::addLocation(__DIR__ . '/../src/resources/views');
+        User::query()->delete();
+        $bob = User::factory()->create(['name' => 'Bob']);
+
+        Livewire::test(UsersWithDetail::class, ['model' => User::class, 'rowDetail' => 'row-detail'])
+            ->call('rowDetailHtml', "mb-row-k{$bob->id}")
+            ->assertReturned(fn (?string $html) => str_contains((string) $html, 'Detail of Bob'));
     }
 
     public function test_column_classes_mark_every_cell_of_a_column()
@@ -1108,5 +1122,13 @@ class TableModelBrowserTest extends TestCase
         $this->assertNotFalse($end, "'{$to}' not found");
 
         return substr($html, $start, $end - $start);
+    }
+}
+
+class UsersWithDetail extends TableModelBrowser
+{
+    public function mount(string $model, array $viewAttributes = ['name' => 'Name'], mixed ...$rest): void
+    {
+        parent::mount($model, $viewAttributes, statsAttributes: []);
     }
 }

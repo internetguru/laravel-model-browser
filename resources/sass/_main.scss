@@ -110,14 +110,16 @@ $notice-max-width: 28em !default;
         .grid-row--expandable {
             cursor: pointer;
 
-            // The toggle goes before the first cell's value, on its line
-            > .grid-cell:first-child {
-                display: flex;
-                align-items: center;
+            // The toggle goes before the first cell's value, on its line; printed, the cell stays a table cell
+            @media screen {
+                > .grid-cell:first-child {
+                    display: flex;
+                    align-items: center;
 
-                > span {
-                    flex: 1;
-                    min-width: 0;
+                    > span {
+                        flex: 1;
+                        min-width: 0;
+                    }
                 }
             }
 
@@ -140,6 +142,7 @@ $notice-max-width: 28em !default;
             border: 0;
             background: none;
             color: var(--bs-primary, #0d6efd);
+            cursor: pointer;
         }
 
         // The row shows the toggle's focus where the browser can tell
@@ -210,6 +213,12 @@ $notice-max-width: 28em !default;
             min-height: 0;
             overflow: hidden;
             white-space: normal;
+        }
+
+        // Lined up with the cells by default; an app styling its detail can drop it
+        .grid-row-detail-body {
+            padding: 0.75rem;
+            border-bottom: thin solid #f2f5fa;
         }
 
         .grid-row-detail.is-settled .grid-row-detail-cell {

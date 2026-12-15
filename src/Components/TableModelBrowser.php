@@ -4,9 +4,7 @@ namespace Internetguru\ModelBrowser\Components;
 
 use Closure;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Livewire\Attributes\Async;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 
@@ -209,20 +207,19 @@ class TableModelBrowser extends BaseModelBrowser
         return self::classTokens((string) call_user_func($this->rowClass, $row));
     }
 
-    /** The detail view of a row on the current page, rendered without rendering the table again. */
-    #[Async]
+    /** The detail view of a row on the current page, rendered without rendering the table again; null once the row has left the page. */
     #[Renderless]
-    public function rowDetailHtml(string $key): string
+    public function rowDetailHtml(string $key): ?string
     {
         if (! $this->expandsRow($key)) {
-            return '';
+            return null;
         }
         $index = array_search($key, $this->rowKeys($this->rows), true);
         if ($index === false) {
-            return '';
+            return null;
         }
 
-        /** @var view-string $view checked by expandsRow() */
+        /** @var view-string $view checked by render() */
         $view = $this->rowDetail;
 
         return view($view, ['row' => $this->rows->items()[$index], 'browser' => $this])->render();
@@ -231,28 +228,34 @@ class TableModelBrowser extends BaseModelBrowser
     /** Only a row keyed by its model opens: a row keyed by its position would show another record's detail once the page changes. */
     public function expandsRow(string $key): bool
     {
-        if ($this->rowDetail === '') {
-            return false;
-        }
-        if (! view()->exists($this->rowDetail)) {
-            throw new InvalidArgumentException("rowDetail view '{$this->rowDetail}' does not exist.");
-        }
-
-        return str_starts_with($key, 'mb-row-k');
+        return $this->rowDetail !== '' && str_starts_with($key, 'mb-row-k');
     }
 
-    /** Changes with the row's data, so an opened detail loads again when its row does. */
+    /**
+     * Changes with what the row shows, so an opened detail loads again when its row does.
+     * Override it when the detail shows data the row does not.
+     */
     public function rowVersion(mixed $row): string
     {
-        $data = $row instanceof Model ? $row->getAttributes() : $row;
+        $shown = [];
+        foreach (array_keys($this->viewAttributes) as $column) {
+            $shown[] = [$this->itemValueRaw($row, $column), $this->itemHtml($row, $column)];
+        }
 
-        return hash('xxh3', (string) json_encode($data, JSON_PARTIAL_OUTPUT_ON_ERROR));
+        // Keyed, so the hash in the page cannot be used to guess a value
+        return substr(hash_hmac('sha256', (string) json_encode($shown, JSON_PARTIAL_OUTPUT_ON_ERROR), (string) config('app.key')), 0, 16);
     }
 
     /** An element id of a row's detail, unique on the page whatever the row's key holds. */
     public function rowDetailId(string $key): string
     {
-        return $this->getId() . '-' . preg_replace('/[^\w-]/', '_', $key) . '-detail';
+        return $this->getId() . '-' . md5($key) . '-detail';
+    }
+
+    /** An element id of a row's first value, which names the row's toggle. */
+    public function rowLabelId(string $key): string
+    {
+        return $this->getId() . '-' . md5($key) . '-label';
     }
 
     public function columnClass(string $column): string
@@ -288,6 +291,10 @@ class TableModelBrowser extends BaseModelBrowser
      */
     public function render()
     {
+        if ($this->rowDetail !== '' && ! view()->exists($this->rowDetail)) {
+            throw new InvalidArgumentException("rowDetail view '{$this->rowDetail}' does not exist.");
+        }
+
         return view('model-browser::livewire.table');
     }
 }
