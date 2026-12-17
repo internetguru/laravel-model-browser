@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A table opens a row to show a detail view under it (`rowDetail`) by a chevron at the row's start or a click; it opens in the browser, loads only the detail, not the whole table, says when it could not load, and is not printed.
+
 ## [10.0.0] - 2026-12-14
 
 _Stable release based on [10.0.0-rc.1]._
@@ -1244,6 +1250,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-model-browser/compare/staging...dev
 [10.0.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.7.0...v10.0.0
 [10.0.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v9.7.0
 [9.7.0]: https://github.com/internetguru/laravel-model-browser/compare/v9.6.0...v9.7.0

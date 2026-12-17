@@ -22,9 +22,160 @@
                     $wire.set('sortColumn', column);
                     $wire.set('sortDirection', 'asc');
                 }
+            },
+            {{-- Sorting can replace a row, its detail or both: what is open is kept here, by the detail's id --}}
+            openDetails: {},
+            restoreDetail(detail) {
+                const kept = this.openDetails[detail.id];
+                if (kept) {
+                    detail.querySelector('.grid-row-detail-body').innerHTML = kept.html;
+                    detail.hidden = false;
+                    detail.classList.add('is-open', 'is-settled');
+                }
+            },
+            rowDetail() {
+                return {
+                    open: false,
+                    loading: false,
+                    request: null,
+                    requestVersion: null,
+                    version: null,
+                    settleTimer: null,
+                    settleListener: null,
+                    init() {
+                        const kept = this.openDetails[this.detailId()];
+                        if (kept) {
+                            this.open = true;
+                            this.version = kept.version;
+                            this.$nextTick(() => this.refresh());
+                        }
+                        new MutationObserver(() => this.refresh()).observe(this.$root, { attributes: true, attributeFilter: ['data-row-version'] });
+                    },
+                    detail() {
+                        return this.$root.nextElementSibling;
+                    },
+                    detailId() {
+                        return this.$root.querySelector('.grid-row-toggle').getAttribute('aria-controls');
+                    },
+                    setOpen(open) {
+                        this.open = open;
+                        if (open) {
+                            this.openDetails[this.detailId()] = { version: this.version, html: this.detail().querySelector('.grid-row-detail-body').innerHTML };
+                        } else {
+                            delete this.openDetails[this.detailId()];
+                        }
+                    },
+                    async load() {
+                        if (! this.request) {
+                            this.requestVersion = this.$root.dataset.rowVersion;
+                            this.request = Promise.race([
+                                $wire.rowDetailHtml(this.$root.dataset.rowKey),
+                                new Promise((resolve, reject) => setTimeout(reject, 15000)),
+                            ]);
+                        }
+                        const request = this.request;
+                        const version = this.requestVersion;
+                        const slow = setTimeout(() => this.loading = true, 150);
+                        try {
+                            const html = await request;
+                            if (! this.$root.isConnected) {
+                                return true;
+                            }
+                            if (html === null) {
+                                $wire.$refresh();
+                                return false;
+                            }
+                            if (typeof html !== 'string') {
+                                throw new Error('The row detail did not load.');
+                            }
+                            this.clearFailure();
+                            this.detail().querySelector('.grid-row-detail-body').innerHTML = html;
+                            this.version = version;
+                            if (this.open) {
+                                this.setOpen(true);
+                            }
+                        } catch {
+                            if (this.$root.isConnected) {
+                                this.showFailure();
+                            }
+                            return true;
+                        } finally {
+                            clearTimeout(slow);
+                            this.loading = false;
+                            if (this.request === request) {
+                                this.request = null;
+                            }
+                        }
+                        return this.version === this.$root.dataset.rowVersion || this.load();
+                    },
+                    clearFailure() {
+                        this.detail().querySelector('.grid-row-detail-failure')?.remove();
+                    },
+                    showFailure() {
+                        this.clearFailure();
+                        const failure = this.$refs.rowDetailFailure.content.firstElementChild.cloneNode(true);
+                        failure.querySelector('button').addEventListener('click', () => {
+                            this.$root.querySelector('.grid-row-toggle').focus();
+                            this.load();
+                        });
+                        this.detail().querySelector('.grid-row-detail-cell').prepend(failure);
+                    },
+                    async toggle(event = null) {
+                        if (event && (event.defaultPrevented || getSelection().toString() !== '')) {
+                            return;
+                        }
+                        const control = event?.target.closest('a, button, input, select, textarea, label, summary, [role=button], [role=link], [contenteditable], [tabindex], [data-bs-toggle], [wire\\:click], [x-on\\:click], [\\@click]');
+                        if (control && control !== this.$root && this.$root.contains(control)) {
+                            return;
+                        }
+                        this.setOpen(! this.open);
+                        if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
+                            this.setOpen(false);
+                        }
+                        if (this.$root.isConnected) {
+                            this.show();
+                        }
+                    },
+                    show() {
+                        const detail = this.detail();
+                        clearTimeout(this.settleTimer);
+                        detail.removeEventListener('transitionend', this.settleListener);
+                        this.settleListener = (event) => {
+                            if (event && event.target !== detail) {
+                                return;
+                            }
+                            clearTimeout(this.settleTimer);
+                            detail.removeEventListener('transitionend', this.settleListener);
+                            this.open ? detail.classList.add('is-settled') : detail.hidden = true;
+                        };
+                        detail.classList.remove('is-settled');
+                        if (this.open) {
+                            detail.hidden = false;
+                            detail.offsetHeight;
+                        }
+                        detail.classList.toggle('is-open', this.open);
+                        detail.addEventListener('transitionend', this.settleListener);
+                        this.settleTimer = setTimeout(this.settleListener, 300);
+                    },
+                    async refresh() {
+                        if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
+                            this.setOpen(false);
+                            this.show();
+                        }
+                    },
+                };
             }
         }"
     >
+
+        @if ($rowDetail !== '')
+            <template x-ref="rowDetailFailure">
+                <div class="grid-row-detail-failure" role="alert">
+                    @lang('model-browser::global.row-detail-failed')
+                    <button type="button" class="btn btn-link p-0 align-baseline">@lang('model-browser::global.row-detail-retry')</button>
+                </div>
+            </template>
+        @endif
 
         @if ($fullscreen)
             <div class="model-browser__no-print d-flex justify-content-end align-items-center gap-3 mx-3 mt-3 mb-2">
@@ -179,15 +330,29 @@
                                 $row = $rowItems[$index];
                                 $rowClass = $this->rowClassFor($row);
                             @endphp
+                            @php
+                                $rowKey = $rowKeys[$index];
+                                $expandable = $this->expandsRow($rowKey);
+                                $detailId = $expandable ? $this->rowDetailId($rowKey) : '';
+                                $labelId = $expandable ? $this->rowLabelId($rowKey) : '';
+                            @endphp
                             <div
-                                wire:key="{{ $rowKeys[$index] }}"
+                                wire:key="{{ $rowKey }}"
                                 @class([
                                     'grid-row',
                                     'grid-row-light' => ! $groupsRows && ($index / $lightDarkStep) % 2 == 1,
                                     'grid-row--group-start' => $groupsRows && $position === 0,
+                                    'grid-row--expandable' => $expandable,
                                     $rowClass => $rowClass !== '',
                                 ])
                                 role="row"
+                                @if ($expandable)
+                                    data-row-key="{{ $rowKey }}"
+                                    data-row-version="{{ $this->rowVersion($row) }}"
+                                    x-data="rowDetail()"
+                                    x-bind:class="{ 'is-open': open }"
+                                    x-on:click="toggle($event)"
+                                @endif
                             >
                                 @foreach($viewAttributes as $column => $trans)
                                     @php
@@ -204,13 +369,28 @@
                                         ])
                                         role="cell"
                                         @if ($rawValue !== null) data-raw="{{ $rawValue }}" @endif
-                                    ><span>@if ($repeated)<span class="visually-hidden">{!!
+                                    >@if ($expandable && $loop->first)<button
+                                        type="button"
+                                        class="grid-row-toggle"
+                                        aria-expanded="false"
+                                        x-bind:aria-expanded="open"
+                                        x-bind:class="{ 'is-loading': loading }"
+                                        x-bind:aria-busy="loading"
+                                        aria-controls="{{ $detailId }}"
+                                        aria-describedby="{{ $labelId }}"
+                                        x-on:click.stop="toggle()"
+                                    ><span class="grid-row-toggle-icon" aria-hidden="true"></span><span class="grid-row-toggle-spinner" aria-hidden="true"></span><span class="visually-hidden">{{ __('model-browser::global.row-detail') }}</span></button>@endif<span @if ($expandable && $loop->first) id="{{ $labelId }}" @endif>@if ($repeated)<span class="visually-hidden">{!!
                                         $this->itemHtml($row, $column)
                                     !!}</span>@else{!!
                                         $this->itemHtml($row, $column)
                                     !!}@endif</span></div>
                                 @endforeach
                             </div>
+                            @if ($expandable)
+                                <div wire:key="mb-detail-{{ $rowKey }}" id="{{ $detailId }}" class="grid-row-detail" role="row" x-init="restoreDetail($el)" wire:ignore hidden>
+                                    <div class="grid-row-detail-cell" role="cell" aria-colspan="{{ count($viewAttributes) }}"><div class="grid-row-detail-body"></div></div>
+                                </div>
+                            @endif
                         @endforeach
                         @if ($groupsRows)
                             </div>
