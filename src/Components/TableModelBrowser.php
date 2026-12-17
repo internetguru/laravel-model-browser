@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 
 class TableModelBrowser extends BaseModelBrowser
 {
@@ -38,6 +39,10 @@ class TableModelBrowser extends BaseModelBrowser
     /** @var array<string, string> column => classes of its cells, header included */
     #[Locked]
     public array $columnClasses = [];
+
+    /** A view shown under a row once it is opened, given the row as `$row` and the browser as `$browser`. */
+    #[Locked]
+    public string $rowDetail = '';
 
     /**
      * @param  array<string, string>  $viewAttributes
@@ -202,6 +207,65 @@ class TableModelBrowser extends BaseModelBrowser
         return self::classTokens((string) call_user_func($this->rowClass, $row));
     }
 
+    /**
+     * The detail view of a row on the current page, rendered without rendering the table again.
+     *
+     * @return string|false|null null once the row has left the page, false when reading the page ran out of time
+     */
+    #[Renderless]
+    public function rowDetailHtml(string $key): string|false|null
+    {
+        if (! $this->expandsRow($key)) {
+            return null;
+        }
+        $rowKeys = $this->rowKeys($this->rows);
+        if ($this->rowsTimedOut()) {
+            return false;
+        }
+        $index = array_search($key, $rowKeys, true);
+        if ($index === false) {
+            return null;
+        }
+
+        /** @var view-string $view checked by render() */
+        $view = $this->rowDetail;
+
+        return view($view, ['row' => $this->rows->items()[$index], 'browser' => $this])->render();
+    }
+
+    /** Only a row keyed by its model opens: a row keyed by its position would show another record's detail once the page changes. */
+    public function expandsRow(string $key): bool
+    {
+        return $this->rowDetail !== '' && str_starts_with($key, 'mb-row-k');
+    }
+
+    /**
+     * Changes with what the row shows, so an opened detail loads again when its row does.
+     * Override it when the detail shows data the row does not.
+     */
+    public function rowVersion(mixed $row): string
+    {
+        $shown = [];
+        foreach (array_keys($this->viewAttributes) as $column) {
+            $shown[] = [$this->itemValueRaw($row, $column), $this->itemHtml($row, $column)];
+        }
+
+        // Keyed, so the hash in the page cannot be used to guess a value
+        return substr(hash_hmac('sha256', (string) json_encode($shown, JSON_PARTIAL_OUTPUT_ON_ERROR), (string) config('app.key')), 0, 16);
+    }
+
+    /** An element id of a row's detail, unique on the page whatever the row's key holds. */
+    public function rowDetailId(string $key): string
+    {
+        return $this->getId() . '-' . md5($key) . '-detail';
+    }
+
+    /** An element id of a row's first value, which names the row's toggle. */
+    public function rowLabelId(string $key): string
+    {
+        return $this->getId() . '-' . md5($key) . '-label';
+    }
+
     public function columnClass(string $column): string
     {
         return self::classTokens($this->columnClasses[$column] ?? '');
@@ -235,6 +299,10 @@ class TableModelBrowser extends BaseModelBrowser
      */
     public function render()
     {
+        if ($this->rowDetail !== '' && ! view()->exists($this->rowDetail)) {
+            throw new InvalidArgumentException("rowDetail view '{$this->rowDetail}' does not exist.");
+        }
+
         return view('model-browser::livewire.table');
     }
 }

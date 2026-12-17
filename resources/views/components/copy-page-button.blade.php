@@ -28,7 +28,7 @@
                 const header = [...grid.querySelectorAll('.grid-header-cell')]
                     .map((cell) => this.cellValue(cell.querySelector('.grid-header-label') ?? cell));
                 const rows = [...grid.querySelectorAll('.grid-row')]
-                    .map((row) => [...row.querySelectorAll('.grid-cell')].map((cell) => this.cellValue(cell)));
+                    .map((row) => [...row.querySelectorAll('.grid-cell')].map((cell) => this.cellValue(cell.querySelector(':scope > span') ?? cell)));
 
                 return rows.length ? { header, rows } : null;
             }
