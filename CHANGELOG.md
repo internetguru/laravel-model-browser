@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- A table opens a row to show a detail view under it (`rowDetail`) by a chevron at the row's start or a click; it opens in the browser, loads only the detail, not the whole table, and is not printed.
+- A table opens a row to show a detail view under it (`rowDetail`) by a chevron at the row's start or a click; it opens in the browser, loads only the detail, not the whole table, says when it could not load, and is not printed.
 
 ## [10.0.0] - 2026-12-14
 

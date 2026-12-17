@@ -221,6 +221,16 @@ $notice-max-width: 28em !default;
             border-bottom: thin solid #f2f5fa;
         }
 
+        // A detail that did not load: above the earlier one, if there is any
+        .grid-row-detail-failure {
+            padding: 0.75rem;
+            border-bottom: thin solid #f2f5fa;
+
+            + .grid-row-detail-body:empty {
+                display: none;
+            }
+        }
+
         .grid-row-detail.is-settled .grid-row-detail-cell {
             overflow: visible;
         }

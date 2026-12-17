@@ -72,6 +72,8 @@ return [
         ],
     ],
     'row-detail' => 'Podrobnosti',
+    'row-detail-failed' => 'Aktuální podrobnosti se nepodařilo načíst.',
+    'row-detail-retry' => 'Zkusit znovu',
     'download-csv' => [
         'label' => 'Stáhnout vše',
         'label-limited' => 'Stáhnout :limit',

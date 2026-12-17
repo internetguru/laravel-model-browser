@@ -72,6 +72,8 @@ return [
         ],
     ],
     'row-detail' => 'Detaljer',
+    'row-detail-failed' => 'De seneste detaljer kunne ikke indlæses.',
+    'row-detail-retry' => 'Prøv igen',
     'download-csv' => [
         'label' => 'Download alle',
         'label-limited' => 'Download :limit',

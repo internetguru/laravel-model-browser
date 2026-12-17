@@ -207,14 +207,22 @@ class TableModelBrowser extends BaseModelBrowser
         return self::classTokens((string) call_user_func($this->rowClass, $row));
     }
 
-    /** The detail view of a row on the current page, rendered without rendering the table again; null once the row has left the page. */
+    /**
+     * The detail view of a row on the current page, rendered without rendering the table again.
+     *
+     * @return string|false|null null once the row has left the page, false when reading the page ran out of time
+     */
     #[Renderless]
-    public function rowDetailHtml(string $key): ?string
+    public function rowDetailHtml(string $key): string|false|null
     {
         if (! $this->expandsRow($key)) {
             return null;
         }
-        $index = array_search($key, $this->rowKeys($this->rows), true);
+        $rowKeys = $this->rowKeys($this->rows);
+        if ($this->rowsTimedOut()) {
+            return false;
+        }
+        $index = array_search($key, $rowKeys, true);
         if ($index === false) {
             return null;
         }

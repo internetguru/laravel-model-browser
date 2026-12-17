@@ -72,6 +72,8 @@ return [
         ],
     ],
     'row-detail' => 'Details',
+    'row-detail-failed' => 'Could not load the latest details.',
+    'row-detail-retry' => 'Try again',
     'download-csv' => [
         'label' => 'Download all',
         'label-limited' => 'Download :limit',

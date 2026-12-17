@@ -889,6 +889,30 @@ class TableModelBrowserTest extends TestCase
         $this->assertNull(data_get($component->effects, 'html'));
     }
 
+    public function test_a_detail_whose_page_ran_out_of_time_is_told_from_a_row_that_left_it()
+    {
+        View::addLocation(__DIR__ . '/../src/resources/views');
+        User::query()->delete();
+        $bob = User::factory()->create(['name' => 'Bob']);
+
+        // A search checks the deadline on every row it matches against
+        $component = Livewire::test(TableModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name'],
+            'filters' => ['name' => ['type' => 'string', 'label' => 'Name', 'column' => 'name']],
+            'filterSessionKey' => 'test-mb-detail-timeout',
+            'rowDetail' => 'row-detail',
+            'statsAttributes' => [],
+        ])->set('searchQuery', 'name:bob')->call('applySearch')->assertSee('Bob');
+
+        config(['model-browser.query_timeout' => 1e-9]);
+        $component->call('rowDetailHtml', "mb-row-k{$bob->id}")->assertReturned(false);
+
+        config(['model-browser.query_timeout' => 0]);
+        $component->call('rowDetailHtml', "mb-row-k{$bob->id}")->assertReturned(fn (mixed $html) => is_string($html));
+        $component->call('rowDetailHtml', 'mb-row-k0')->assertReturned(null);
+    }
+
     public function test_rows_do_not_open_without_a_detail_view()
     {
         User::query()->delete();

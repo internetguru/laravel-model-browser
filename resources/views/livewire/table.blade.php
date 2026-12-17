@@ -23,6 +23,16 @@
                     $wire.set('sortDirection', 'asc');
                 }
             },
+            {{-- Sorting can replace a row, its detail or both: what is open is kept here, by the detail's id --}}
+            openDetails: {},
+            restoreDetail(detail) {
+                const kept = this.openDetails[detail.id];
+                if (kept) {
+                    detail.querySelector('.grid-row-detail-body').innerHTML = kept.html;
+                    detail.hidden = false;
+                    detail.classList.add('is-open', 'is-settled');
+                }
+            },
             rowDetail() {
                 return {
                     open: false,
@@ -33,10 +43,27 @@
                     settleTimer: null,
                     settleListener: null,
                     init() {
+                        const kept = this.openDetails[this.detailId()];
+                        if (kept) {
+                            this.open = true;
+                            this.version = kept.version;
+                            this.$nextTick(() => this.refresh());
+                        }
                         new MutationObserver(() => this.refresh()).observe(this.$root, { attributes: true, attributeFilter: ['data-row-version'] });
                     },
                     detail() {
                         return this.$root.nextElementSibling;
+                    },
+                    detailId() {
+                        return this.$root.querySelector('.grid-row-toggle').getAttribute('aria-controls');
+                    },
+                    setOpen(open) {
+                        this.open = open;
+                        if (open) {
+                            this.openDetails[this.detailId()] = { version: this.version, html: this.detail().querySelector('.grid-row-detail-body').innerHTML };
+                        } else {
+                            delete this.openDetails[this.detailId()];
+                        }
                     },
                     async load() {
                         if (! this.request) {
@@ -51,16 +78,27 @@
                         const slow = setTimeout(() => this.loading = true, 150);
                         try {
                             const html = await request;
-                            if (typeof html !== 'string') {
-                                if (html === null) {
-                                    $wire.$refresh();
-                                }
+                            if (! this.$root.isConnected) {
+                                return true;
+                            }
+                            if (html === null) {
+                                $wire.$refresh();
                                 return false;
                             }
+                            if (typeof html !== 'string') {
+                                throw new Error('The row detail did not load.');
+                            }
+                            this.clearFailure();
                             this.detail().querySelector('.grid-row-detail-body').innerHTML = html;
                             this.version = version;
+                            if (this.open) {
+                                this.setOpen(true);
+                            }
                         } catch {
-                            return false;
+                            if (this.$root.isConnected) {
+                                this.showFailure();
+                            }
+                            return true;
                         } finally {
                             clearTimeout(slow);
                             this.loading = false;
@@ -70,6 +108,18 @@
                         }
                         return this.version === this.$root.dataset.rowVersion || this.load();
                     },
+                    clearFailure() {
+                        this.detail().querySelector('.grid-row-detail-failure')?.remove();
+                    },
+                    showFailure() {
+                        this.clearFailure();
+                        const failure = this.$refs.rowDetailFailure.content.firstElementChild.cloneNode(true);
+                        failure.querySelector('button').addEventListener('click', () => {
+                            this.$root.querySelector('.grid-row-toggle').focus();
+                            this.load();
+                        });
+                        this.detail().querySelector('.grid-row-detail-cell').prepend(failure);
+                    },
                     async toggle(event = null) {
                         if (event && (event.defaultPrevented || getSelection().toString() !== '')) {
                             return;
@@ -78,11 +128,13 @@
                         if (control && control !== this.$root && this.$root.contains(control)) {
                             return;
                         }
-                        this.open = ! this.open;
+                        this.setOpen(! this.open);
                         if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
-                            this.open = false;
+                            this.setOpen(false);
                         }
-                        this.show();
+                        if (this.$root.isConnected) {
+                            this.show();
+                        }
                     },
                     show() {
                         const detail = this.detail();
@@ -106,14 +158,24 @@
                         this.settleTimer = setTimeout(this.settleListener, 300);
                     },
                     async refresh() {
-                        if (this.open && this.version !== this.$root.dataset.rowVersion) {
-                            await this.load();
+                        if (this.open && this.version !== this.$root.dataset.rowVersion && ! await this.load()) {
+                            this.setOpen(false);
+                            this.show();
                         }
                     },
                 };
             }
         }"
     >
+
+        @if ($rowDetail !== '')
+            <template x-ref="rowDetailFailure">
+                <div class="grid-row-detail-failure" role="alert">
+                    @lang('model-browser::global.row-detail-failed')
+                    <button type="button" class="btn btn-link p-0 align-baseline">@lang('model-browser::global.row-detail-retry')</button>
+                </div>
+            </template>
+        @endif
 
         @if ($fullscreen)
             <div class="model-browser__no-print d-flex justify-content-end align-items-center gap-3 mx-3 mt-3 mb-2">
@@ -325,7 +387,7 @@
                                 @endforeach
                             </div>
                             @if ($expandable)
-                                <div wire:key="mb-detail-{{ $rowKey }}" id="{{ $detailId }}" class="grid-row-detail" role="row" wire:ignore hidden>
+                                <div wire:key="mb-detail-{{ $rowKey }}" id="{{ $detailId }}" class="grid-row-detail" role="row" x-init="restoreDetail($el)" wire:ignore hidden>
                                     <div class="grid-row-detail-cell" role="cell" aria-colspan="{{ count($viewAttributes) }}"><div class="grid-row-detail-body"></div></div>
                                 </div>
                             @endif
