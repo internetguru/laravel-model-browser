@@ -33,7 +33,7 @@ Livewire lists of Eloquent models as a table or cards, with Gmail-style search, 
 - Filter names (the `filters` keys) are kebab case, such as `created-by`; any other name throws on mount.
 - Each `filters` entry has:
   - `type`: `string`, `number`, `date`, `options` or `checkbox`
-  - `label`, and optionally `rules`, `url`, `timezone`
+  - `label`, and optionally `rules`, `url`, `timezone`, `preprocessor` (a function name or a public static `Class::method` that turns the typed value into the stored form)
   - `column` (auto-applied), or `columns` for an OR group
   - `relation` (dot path, wrapped in `whereHas`)
   - `options` for the `options` type

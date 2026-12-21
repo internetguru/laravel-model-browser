@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A filter's `preprocessor` may be a public static method, such as `App\Support\Codes::normalize`, besides a global function.
+
 ## [10.3.0] - 2026-12-20
 
 _Stable release based on [10.3.0-rc.1]._
