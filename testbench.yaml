@@ -1,4 +1,4 @@
-# Testbench loads the dependencies' providers but not this package's own, so PHPStan would not know its views
+# This package's own provider, so PHPStan knows its views; booting needs no dependency's provider, which testbench loads only from a cached package discovery
 providers:
   - Internetguru\ModelBrowser\ModelBrowserServiceProvider
 
