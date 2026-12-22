@@ -6,8 +6,15 @@
     Cells are copied as they are shown, `formats` applied and markup left
     out; the CSV export is the place for the plain `rawFormats` values.
 --}}
+@props(['list' => null, 'menu' => false])
 <div
+    @if (! $menu)
+        class="d-none"
+        x-bind:class="{ 'd-none': ! fallback }"
+        x-on:fullscreen.window="fullscreen = $event.detail.fullscreen"
+    @endif
     x-data="{
+        @include('model-browser::partials.export-list', ['item' => 'mb-copy'])
         copied: false,
         {{-- Non-breaking spaces, e.g. in formatted numbers, become plain ones. --}}
         cellValue(cell) {
@@ -19,7 +26,7 @@
             a <dt>/<dd> pair per column.
         --}}
         collect() {
-            const root = $el.closest('.model-browser');
+            const root = this.list?.$el;
             if (! root) return null;
 
             const grid = root.querySelector('.grid-table');
@@ -116,14 +123,27 @@
         }
     }"
 >
-    <button
-        type="button"
-        class="btn btn-icon btn-white btn-shadow"
-        x-on:click="copyPage()"
-        title="{{ __('model-browser::global.copy-page.title') }}"
-    >
-        <span class="pe-2" x-show="!copied"><x-ig::icon name="fa-solid fa-fw fa-copy" /></span>
-        <span class="pe-2" x-show="copied" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-check" class="text-success" /></span>
-        @lang('model-browser::global.copy-page.label')
-    </button>
+    @if ($menu)
+        <a
+            href="javascript:void(0)"
+            class="text-nowrap link-ico"
+            x-on:click.prevent="copyPage()"
+            title="{{ __('model-browser::global.copy-page.title') }}"
+        >
+            <span x-show="!copied"><x-ig::icon name="fa-solid fa-fw fa-table" /></span>
+            <span x-show="copied" x-cloak><x-ig::icon name="fa-solid fa-fw fa-check" class="text-success" /></span>
+            @lang('model-browser::global.copy-page.menu')
+        </a>
+    @else
+        <button
+            type="button"
+            class="btn btn-icon btn-white btn-shadow"
+            x-on:click="copyPage()"
+            title="{{ __('model-browser::global.copy-page.title') }}"
+        >
+            <span class="pe-2" x-show="!copied"><x-ig::icon name="fa-solid fa-fw fa-copy" /></span>
+            <span class="pe-2" x-show="copied" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-check" class="text-success" /></span>
+            @lang('model-browser::global.copy-page.label')
+        </button>
+    @endif
 </div>

@@ -38,6 +38,7 @@ return [
     'fullscreen-exit' => 'Exit fullscreen',
     'copy-page' => [
         'label' => 'Copy page',
+        'menu' => 'Copy table',
         'title' => 'Copy the rows of the current page to the clipboard',
     ],
     'stats' => [
@@ -77,6 +78,8 @@ return [
     'download-csv' => [
         'label' => 'Download all',
         'label-limited' => 'Download :limit',
+        'menu' => 'Download CSV',
+        'menu-limited' => 'Download CSV (first :limit)',
         'confirm-filter' => 'Warning, items are filtered. Do you really want to download only filtered data?',
         'limit-exceeded' => 'Export is limited to :limit rows. Narrow the results using filters.',
         'confirm-limit' => 'Only the first :limit of :total rows will be exported. Continue?',
