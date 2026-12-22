@@ -402,6 +402,7 @@ Note that `price` has no `column` key — it is not auto-applied and must be han
 | `options` | Array of options for the `options` type (e.g. `['value' => 'Label']`) |
 | `rules` | Custom Laravel validation rules (overrides default type-based rules) |
 | `url` | URL query parameter name to initialize the filter from (takes priority over session) |
+| `preprocessor` | A function name or a public static `Class::method` that turns the typed value into the stored form before matching (e.g. `'Illuminate\Support\Str::lower'` or a code normalizer); applied to each bound of a range |
 | `timezone` | Timezone for date filters — the parsed date value is shifted via `Carbon::shiftTimezone($tz)` (e.g. `'Europe/Prague'`) |
 
 ### OR Column Groups
