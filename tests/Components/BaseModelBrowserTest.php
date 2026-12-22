@@ -10,7 +10,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\ViewException;
+use InternetGuru\LaravelCommon\Support\ShareMenu;
 use Internetguru\ModelBrowser\Components\BaseModelBrowser;
 use Internetguru\ModelBrowser\Traits\HasModelBrowserFilters;
 use Livewire\Livewire;
@@ -1790,6 +1792,33 @@ class BaseModelBrowserTest extends TestCase
             ->call('nextPage');
 
         $this->assertSame(User::count(), $component->get('stats')['name']['nonempty']);
+    }
+
+    public function test_the_exports_of_the_first_list_are_items_of_the_share_modal()
+    {
+        $first = Livewire::test(BaseModelBrowser::class, ['model' => User::class, 'viewAttributes' => ['name' => 'Name']]);
+        $items = array_map(strval(...), app(ShareMenu::class)->items(['url' => '', 'svg' => '', 'shareTitle' => null]));
+
+        $this->assertSame(['mb-csv', 'mb-copy'], array_slice(array_keys($items), -2));
+        $this->assertStringContainsString('id="mb-csv-' . $first->id() . '"', $items['mb-csv']);
+        $this->assertStringContainsString('id="mb-copy-' . $first->id() . '"', $items['mb-copy']);
+        $this->assertStringContainsString("Livewire.find('" . $first->id() . "')", $items['mb-csv']);
+        $this->assertStringContainsString(__('model-browser::global.download-csv.menu'), $items['mb-csv']);
+        $this->assertStringContainsString(__('model-browser::global.copy-page.menu'), $items['mb-copy']);
+    }
+
+    public function test_an_export_button_without_a_list_works_on_the_list_it_stands_in()
+    {
+        $this->blade('<x-model-browser::csv-buttons />')->assertSee('this.ready ? $wire : undefined', false);
+    }
+
+    public function test_an_item_the_page_added_itself_is_not_replaced()
+    {
+        app(ShareMenu::class)->addToPage('mb-csv', new HtmlString('Mine'));
+
+        Livewire::test(BaseModelBrowser::class, ['model' => User::class, 'viewAttributes' => ['name' => 'Name']]);
+
+        $this->assertSame('Mine', (string) app(ShareMenu::class)->items(['url' => '', 'svg' => '', 'shareTitle' => null])['mb-csv']);
     }
 
     public function test_renders_copy_page_button()

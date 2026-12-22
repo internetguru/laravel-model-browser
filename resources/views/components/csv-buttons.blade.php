@@ -5,28 +5,33 @@
     file download. A client-generated token is echoed back as a cookie by the
     server, which is how the spinner knows the download has started.
 --}}
-@props(['exportLimit' => (int) config('model-browser.export_limit')])
+@props(['list' => null, 'exportLimit' => (int) config('model-browser.export_limit'), 'menu' => false])
 <div
-    class="d-flex justify-content-center"
+    @if (! $menu)
+        class="d-flex justify-content-center d-none"
+        x-bind:class="{ 'd-none': ! fallback }"
+        x-on:fullscreen.window="fullscreen = $event.detail.fullscreen"
+    @endif
     x-data="{
+        @include('model-browser::partials.export-list', ['item' => 'mb-csv'])
         downloading: false,
         pollTimer: null,
         currentToken: null,
         exportLimit: @js($exportLimit),
         {{--
             totalCount loads asynchronously inside the 'count' island, so the
-            over-limit state must be read reactively from $wire rather than
+            over-limit state must be read reactively from the list rather than
             rendered server-side (this markup is outside that island).
         --}}
         get overLimit() {
-            return this.exportLimit > 0
-                && ($wire.countTimedOut || ($wire.totalCount !== null && $wire.totalCount > this.exportLimit));
+            return this.exportLimit > 0 && this.list !== undefined
+                && (this.list.countTimedOut || (this.list.totalCount !== null && this.list.totalCount > this.exportLimit));
         },
         download() {
-            if (this.downloading) return;
+            if (this.downloading || ! this.list) return;
             if (this.overLimit) {
                 {{-- The total is only known here, so the server fills in a token for it. --}}
-                const total = $wire.countTimedOut ? '?' : new Intl.NumberFormat(document.documentElement.lang || undefined).format($wire.totalCount);
+                const total = this.list.countTimedOut ? '?' : new Intl.NumberFormat(document.documentElement.lang || undefined).format(this.list.totalCount);
                 if (!confirm(@js(trans('model-browser::global.download-csv.confirm-limit', ['limit' => Illuminate\Support\Number::format($exportLimit), 'total' => '__TOTAL__'])).replace('__TOTAL__', total))) {
                     return;
                 }
@@ -45,7 +50,7 @@
                 form.appendChild(input);
             };
             add('_token', @js(csrf_token()));
-            add('snapshot', $wire.__instance.snapshotEncoded);
+            add('snapshot', this.list.__instance.snapshotEncoded);
             add('token', token);
             add('truncate', this.overLimit ? '1' : '0');
             document.body.appendChild(form);
@@ -71,18 +76,33 @@
         Over the export limit the label shows the number of rows the download
         holds; the confirm in download() adds the total.
     --}}
-    <button
-        class="btn btn-icon btn-white btn-shadow"
-        x-on:click="download()"
-        x-bind:disabled="downloading"
-    >
-        {{--
-            The pe-2 spacing sits on the span, not the icon — padding on the
-            icon itself would offset the fa-spin rotation center.
-        --}}
-        <span class="pe-2" x-show="!downloading"><x-ig::icon name="fa-solid fa-fw fa-download" /></span>
-        <span class="pe-2" x-show="downloading" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-spinner fa-spin" /></span>
-        <span x-show="!overLimit">@lang('model-browser::global.download-csv.label')</span>
-        <span x-show="overLimit" style="display: none">@lang('model-browser::global.download-csv.label-limited', ['limit' => Illuminate\Support\Number::format($exportLimit)])</span>
-    </button>
+    @if ($menu)
+        <a
+            href="javascript:void(0)"
+            class="text-nowrap link-ico"
+            x-on:click.prevent="download()"
+            x-bind:class="{ 'disabled': downloading }"
+            x-bind:aria-disabled="downloading"
+        >
+            <span x-show="!downloading"><x-ig::icon name="fa-solid fa-fw fa-download" /></span>
+            <span x-show="downloading" x-cloak><x-ig::icon name="fa-solid fa-fw fa-hourglass-half" /></span>
+            <span x-show="!overLimit">@lang('model-browser::global.download-csv.menu')</span>
+            <span x-show="overLimit" x-cloak>@lang('model-browser::global.download-csv.menu-limited', ['limit' => Illuminate\Support\Number::format($exportLimit)])</span>
+        </a>
+    @else
+        <button
+            class="btn btn-icon btn-white btn-shadow"
+            x-on:click="download()"
+            x-bind:disabled="downloading"
+        >
+            {{--
+                The pe-2 spacing sits on the span, not the icon — padding on the
+                icon itself would offset the fa-spin rotation center.
+            --}}
+            <span class="pe-2" x-show="!downloading"><x-ig::icon name="fa-solid fa-fw fa-download" /></span>
+            <span class="pe-2" x-show="downloading" style="display: none"><x-ig::icon name="fa-solid fa-fw fa-spinner fa-spin" /></span>
+            <span x-show="!overLimit">@lang('model-browser::global.download-csv.label')</span>
+            <span x-show="overLimit" style="display: none">@lang('model-browser::global.download-csv.label-limited', ['limit' => Illuminate\Support\Number::format($exportLimit)])</span>
+        </button>
+    @endif
 </div>

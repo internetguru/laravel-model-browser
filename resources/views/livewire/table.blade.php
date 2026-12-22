@@ -433,8 +433,7 @@
         <x-model-browser::load-more :data="$this->rows" />
 
         <div class="model-browser__no-print d-flex justify-content-center align-items-start flex-wrap mt-3 gap-3">
-            <x-model-browser::csv-buttons :$exportLimit />
-            <x-model-browser::copy-page-button />
+            <x-model-browser::exports :list="$this->getId()" :$exportLimit />
         </div>
 
     </div>

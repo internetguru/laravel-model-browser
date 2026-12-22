@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The CSV export and copying the page moved from the buttons under a list to laravel-common's share modal, as its items `mb-csv` and `mb-copy`. The buttons stay on a page without the modal, for an export the modal does not offer, in fullscreen, and for any further list of a page.
+- Requires laravel-common 14.5.
+
 ## [10.4.0] - 2026-12-21
 
 _Stable release based on [10.4.0-rc.1]._
@@ -1284,6 +1291,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-model-browser/compare/staging...dev
 [10.4.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.3.0...v10.4.0
 [10.4.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.3.0...staging
 [10.3.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.2.0...v10.3.0
