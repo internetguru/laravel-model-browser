@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [10.5.0] - 2026-12-22
+
+_Stable release based on [10.5.0-rc.1]._
+
 ## [10.5.0-rc.1] - 2026-12-22
 
 ### Changed
@@ -1291,6 +1295,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.5.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.4.0...v10.5.0
 [10.5.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.4.0...staging
 [10.4.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.3.0...v10.4.0
 [10.4.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.3.0...staging
