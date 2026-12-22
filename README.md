@@ -680,7 +680,7 @@ In this example:
 - **Auto-refresh** — Optional periodic data refresh via `refreshInterval` parameter.
 - **Sorting** — Click column headers to sort ascending/descending or reset. Supports default sort column and direction.
 - **CSV Export** — Download the current filtered and sorted data as a CSV file. Exports are capped at `exportLimit` rows (per-instance parameter, defaults to the `model-browser.export_limit` config value of 1500; `0` disables the cap) — when the current result count exceeds it, the download button is disabled and the export endpoint refuses the request.
-- **Exports in the share menu** — On a page with laravel-common's [share modal](https://github.com/internetguru/laravel-common#items-of-the-share-modal), which its footer renders, the CSV export and copying the page are the modal's items `mb-csv` and `mb-copy`, added to those of the application. The page needs something opening the modal, such as the footer's link or `x-ig::share-button`. A page that sets its own order of the modal's items names them or keeps `'...'` in it. The buttons under the list are shown only for an export the modal does not offer, and while the table is fullscreen. The modal takes the exports of the first list on a page; any other list keeps its buttons.
+- **Exports in the share menu** — On a page with laravel-common's [share modal](https://github.com/internetguru/laravel-common#items-of-the-share-modal), which its footer renders, the CSV export and copying the page are the modal's items `mb-csv` and `mb-copy`, added to those of the application. The page needs something opening the modal, such as the footer's link or `x-ig::share-button`. A page that sets its own order of the modal's items names them or keeps `'...'` in it. The buttons under the list are shown only for an export the modal does not offer, and while the table is fullscreen. The modal takes the exports of the first list on a page; any other list keeps its buttons. While the modal offers an export, it is called *Share and export* (`model-browser::global.share-title`).
 - **Column statistics** — Every column carries a statistics menu in its header, loaded inside its own Livewire 4 [island](https://livewire.laravel.com/docs/4.x/islands) so the data query is never re-run for it. See [Column Statistics](#column-statistics).
 - **Fullscreen** — Toggle fullscreen mode for the table view.
 - **Copy page** — Copy the rows of the *current page only* to the clipboard, as plain text (TSV) and as an HTML table, ready to paste into a spreadsheet. Cells are copied as they are shown, `formats` applied and markup left out; the CSV export holds the plain `rawFormats` values.
@@ -744,6 +744,12 @@ The statistics are a table feature: the card view (`base-model-browser`) has no 
     :statsAttributes="['price']"
 />
 ```
+
+## Considerations
+
+Changes worth considering that were not carried out yet: what to do and why.
+
+- **Require the laravel-common release after 14.5.** The modal is renamed to "Share and export" by the `title` of `x-ig::share-item`, which 14.5 does not know: there it is only a tooltip, and the test calling `ShareMenu::title()` fails. Release laravel-common first, then raise both constraints in `composer.json` before pushing or releasing this package, and name the version in the changelog entry.
 
 ## License & Commercial Terms
 

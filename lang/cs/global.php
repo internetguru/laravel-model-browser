@@ -36,6 +36,7 @@ return [
     'reset-filters' => 'Zrušit filtry',
     'fullscreen' => 'Celá obrazovka',
     'fullscreen-exit' => 'Ukončit celou obrazovku',
+    'share-title' => 'Sdílet a exportovat',
     'copy-page' => [
         'label' => 'Zkopírovat stránku',
         'menu' => 'Zkopírovat tabulku',

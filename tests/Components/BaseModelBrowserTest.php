@@ -1805,6 +1805,7 @@ class BaseModelBrowserTest extends TestCase
         $this->assertStringContainsString("Livewire.find('" . $first->id() . "')", $items['mb-csv']);
         $this->assertStringContainsString(__('model-browser::global.download-csv.menu'), $items['mb-csv']);
         $this->assertStringContainsString(__('model-browser::global.copy-page.menu'), $items['mb-copy']);
+        $this->assertSame(__('model-browser::global.share-title'), app(ShareMenu::class)->title());
     }
 
     public function test_an_export_button_without_a_list_works_on_the_list_it_stands_in()
