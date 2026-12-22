@@ -38,6 +38,7 @@ return [
     'fullscreen-exit' => 'Ukončit celou obrazovku',
     'copy-page' => [
         'label' => 'Zkopírovat stránku',
+        'menu' => 'Zkopírovat tabulku',
         'title' => 'Zkopírovat řádky aktuální stránky do schránky',
     ],
     'stats' => [
@@ -77,6 +78,8 @@ return [
     'download-csv' => [
         'label' => 'Stáhnout vše',
         'label-limited' => 'Stáhnout :limit',
+        'menu' => 'Stáhnout CSV',
+        'menu-limited' => 'Stáhnout CSV (prvních :limit)',
         'confirm-filter' => 'Pozor, data jsou filtrována. Opravdu chcete stáhnout pouze filtrovaná data?',
         'limit-exceeded' => 'Export je omezen na :limit řádků. Omezte výsledky pomocí filtrů.',
         'confirm-limit' => 'Exportuje se pouze prvních :limit z :total řádků. Pokračovat?',

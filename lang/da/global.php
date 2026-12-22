@@ -38,6 +38,7 @@ return [
     'fullscreen-exit' => 'Forlad fuldskærm',
     'copy-page' => [
         'label' => 'Kopiér side',
+        'menu' => 'Kopiér tabel',
         'title' => 'Kopiér rækkerne på den aktuelle side til udklipsholderen',
     ],
     'stats' => [
@@ -77,6 +78,8 @@ return [
     'download-csv' => [
         'label' => 'Download alle',
         'label-limited' => 'Download :limit',
+        'menu' => 'Download CSV',
+        'menu-limited' => 'Download CSV (de første :limit)',
         'confirm-filter' => 'Advarsel, elementer er filtreret. Vil du virkelig kun downloade filtrerede data?',
         'limit-exceeded' => 'Eksport er begrænset til :limit rækker. Indsnævr resultaterne med filtre.',
         'confirm-limit' => 'Kun de første :limit af :total rækker eksporteres. Fortsæt?',
