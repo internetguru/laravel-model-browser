@@ -2123,7 +2123,7 @@ class BaseModelBrowser extends Component
             $column = [
                 'column' => $spec['column'],
                 'relation' => $spec['relation'] ?? $config['relation'] ?? null,
-                'preprocessor' => ($preprocessor && \function_exists($preprocessor)) ? $preprocessor : null,
+                'preprocessor' => (\is_string($preprocessor) && \is_callable($preprocessor)) ? $preprocessor : null,
                 'ascii_fast' => ! empty($spec['ascii_fast'] ?? $config['ascii_fast'] ?? false),
                 'type' => $spec['type'] ?? $config['type'] ?? self::FILTER_STRING,
                 'timezone' => $spec['timezone'] ?? $config['timezone'] ?? null,

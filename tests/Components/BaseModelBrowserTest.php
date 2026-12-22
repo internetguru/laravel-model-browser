@@ -574,6 +574,25 @@ class BaseModelBrowserTest extends TestCase
         $component->assertSee('Zenon Unique');
     }
 
+    public function test_a_static_method_preprocesses_the_filter_value()
+    {
+        User::query()->delete();
+        User::factory()->create(['name' => 'Zenon Unique', 'email' => 'zenon@example.com']);
+        User::factory()->count(5)->create();
+
+        $component = Livewire::test(BaseModelBrowser::class, [
+            'model' => User::class,
+            'viewAttributes' => ['name' => 'Name', 'email' => 'Email'],
+            'filters' => [
+                'name' => ['type' => 'string', 'label' => 'Name', 'column' => 'name', 'preprocessor' => 'Illuminate\Support\Str::reverse'],
+            ],
+            'filterSessionKey' => 'test-mb-filters',
+        ]);
+
+        $component->set('searchQuery', 'name:nonez')->call('applySearch');
+        $component->call('loadTotalCount')->assertSet('totalCount', 1);
+    }
+
     public function test_empty_search_term_finds_the_rows_the_filter_has_no_value_on()
     {
         User::query()->delete();
