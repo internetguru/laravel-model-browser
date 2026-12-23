@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- The share modal, its link and its buttons are called "Share and export" on a page whose modal offers the exports of a list; needs a laravel-common newer than 14.5.
+- The share modal, its link and its buttons are called "Share and export" on a page whose modal offers the exports of a list; needs laravel-common 14.6.
 
 ## [10.5.0] - 2026-12-22
 

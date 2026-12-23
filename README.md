@@ -745,12 +745,6 @@ The statistics are a table feature: the card view (`base-model-browser`) has no 
 />
 ```
 
-## Considerations
-
-Changes worth considering that were not carried out yet: what to do and why.
-
-- **Require the laravel-common release after 14.5.** The modal is renamed to "Share and export" by the `title` of `x-ig::share-item`, which 14.5 does not know: there it is only a tooltip, and the test calling `ShareMenu::title()` fails. Release laravel-common first, then raise both constraints in `composer.json` before pushing or releasing this package, and name the version in the changelog entry.
-
 ## License & Commercial Terms
 
 ### License
