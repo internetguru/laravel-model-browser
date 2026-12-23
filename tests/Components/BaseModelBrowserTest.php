@@ -7,14 +7,18 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\ViewException;
 use InternetGuru\LaravelCommon\Support\ShareMenu;
 use Internetguru\ModelBrowser\Components\BaseModelBrowser;
 use Internetguru\ModelBrowser\Traits\HasModelBrowserFilters;
+use Livewire\Drawer\Utils;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -375,6 +379,57 @@ class BaseModelBrowserTest extends TestCase
                 'snapshot' => 'not-json',
             ])
             ->assertBadRequest();
+    }
+
+    public function test_download_csv_stream_endpoint_runs_the_hooks_of_the_component()
+    {
+        $allowed = true;
+        Gate::define('export-users', function (?User $user) use (&$allowed) {
+            return $allowed;
+        });
+        Livewire::component('guarded-browser', GuardedBrowser::class);
+        $snapshot = Livewire::test(GuardedBrowser::class, ['model' => User::class, 'viewAttributes' => ['name' => 'Name']])->snapshot;
+        $download = fn () => $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->post(route('model-browser.download-csv'), ['snapshot' => json_encode($snapshot)]);
+
+        $download()->assertOk()->assertDownload();
+
+        $allowed = false;
+        $download()->assertForbidden();
+    }
+
+    public function test_download_csv_stream_endpoint_runs_the_middleware_of_the_page()
+    {
+        Gate::define('see-users', fn (User $user) => $user->name === 'Manager');
+        Route::get('users/{user}/list', fn () => Blade::render(
+            '<livewire:base-model-browser :model="$model" :view-attributes="[\'name\' => \'Name\']" />',
+            ['model' => User::class],
+        ))->middleware(['web', 'auth', 'can:see-users']);
+        $manager = User::factory()->create(['name' => 'Manager']);
+
+        $html = $this->actingAs($manager)->get("users/{$manager->id}/list")->assertOk()->getContent();
+        $snapshot = json_encode(Utils::extractAttributeDataFromHtml($html, 'wire:snapshot'));
+        $download = fn () => $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->postJson(route('model-browser.download-csv'), ['snapshot' => $snapshot]);
+
+        $download()->assertOk()->assertDownload();
+
+        $this->actingAs(User::factory()->create(['name' => 'Customer']));
+        $download()->assertForbidden();
+
+        auth()->logout();
+        $download()->assertUnauthorized();
+    }
+
+    public function test_download_csv_stream_endpoint_rejects_a_lazy_placeholder()
+    {
+        $html = Blade::render('<livewire:base-model-browser :model="$model" lazy />', ['model' => User::class]);
+
+        $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->post(route('model-browser.download-csv'), [
+                'snapshot' => json_encode(Utils::extractAttributeDataFromHtml($html, 'wire:snapshot')),
+            ])
+            ->assertForbidden();
     }
 
     public function test_model_view()
@@ -1945,4 +2000,12 @@ enum RawValueStatus: string
 enum RawValueKind
 {
     case Plain;
+}
+
+class GuardedBrowser extends BaseModelBrowser
+{
+    public function boot(): void
+    {
+        Gate::authorize('export-users');
+    }
 }
