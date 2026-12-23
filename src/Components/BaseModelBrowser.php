@@ -1560,7 +1560,7 @@ class BaseModelBrowser extends Component
                 }
                 $nonzero = self::STATS_NONZERO[$key] ?? null;
                 $second = match (true) {
-                    $paired && ! $noZeros && $nonzero !== null => $this->statDisplay($attribute, $nonzero, $stats[$nonzero]),
+                    ! $noZeros && $nonzero !== null => $this->statDisplay($attribute, $nonzero, $stats[$nonzero]),
                     in_array($key, self::STATS_SHARES, true) => $this->share($value, $stats['rows']),
                     default => null,
                 };
