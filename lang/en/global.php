@@ -36,6 +36,7 @@ return [
     'reset-filters' => 'Reset filters',
     'fullscreen' => 'Fullscreen',
     'fullscreen-exit' => 'Exit fullscreen',
+    'share-title' => 'Share and export',
     'copy-page' => [
         'label' => 'Copy page',
         'menu' => 'Copy table',

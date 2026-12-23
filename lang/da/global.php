@@ -36,6 +36,7 @@ return [
     'reset-filters' => 'Nulstil filtre',
     'fullscreen' => 'Fuldskærm',
     'fullscreen-exit' => 'Forlad fuldskærm',
+    'share-title' => 'Del og eksportér',
     'copy-page' => [
         'label' => 'Kopiér side',
         'menu' => 'Kopiér tabel',
