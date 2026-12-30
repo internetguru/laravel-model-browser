@@ -44,6 +44,10 @@ class TableModelBrowser extends BaseModelBrowser
     #[Locked]
     public string $rowDetail = '';
 
+    /** A click anywhere on the row opens its detail; false leaves that to the toggle alone. */
+    #[Locked]
+    public bool $rowDetailOnClick = true;
+
     /**
      * @param  array<string, string>  $viewAttributes
      * @param  array<string, string>  $exportAttributes
