@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [10.8.0] - 2026-12-30
+
+_Stable release based on [10.8.0-rc.1]._
+
 ## [10.8.0-rc.1] - 2026-12-30
 
 ### Added
@@ -1326,6 +1330,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-model-browser/compare/staging...dev
+[10.8.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.7.0...v10.8.0
 [10.8.0-rc.1]: https://github.com/internetguru/laravel-model-browser/releases/tag/v10.7.0
 [10.7.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.6.1...v10.7.0
 [10.7.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.6.1...staging
