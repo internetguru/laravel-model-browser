@@ -129,6 +129,10 @@ $notice-max-width: 28em !default;
             }
         }
 
+        .grid-row--toggle-only {
+            cursor: auto;
+        }
+
         // The toggle at the start of the row: a chevron, turned while open, and a spinner while the detail loads
         .grid-row-toggle {
             display: inline-flex;
