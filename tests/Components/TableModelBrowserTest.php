@@ -889,6 +889,21 @@ class TableModelBrowserTest extends TestCase
         $this->assertNull(data_get($component->effects, 'html'));
     }
 
+    public function test_a_click_on_the_row_opens_its_detail_unless_left_to_the_toggle()
+    {
+        View::addLocation(__DIR__ . '/../src/resources/views');
+        User::factory()->create();
+        $params = ['model' => User::class, 'viewAttributes' => ['name' => 'Name'], 'rowDetail' => 'row-detail', 'statsAttributes' => []];
+
+        Livewire::test(TableModelBrowser::class, $params)
+            ->assertSeeHtml('x-on:click="toggle($event)"')
+            ->assertDontSeeHtml('grid-row--toggle-only');
+        Livewire::test(TableModelBrowser::class, [...$params, 'rowDetailOnClick' => false])
+            ->assertDontSeeHtml('x-on:click="toggle($event)"')
+            ->assertSeeHtml('x-on:click.stop="toggle()"')
+            ->assertSeeHtml('grid-row--toggle-only');
+    }
+
     public function test_a_detail_whose_page_ran_out_of_time_is_told_from_a_row_that_left_it()
     {
         View::addLocation(__DIR__ . '/../src/resources/views');

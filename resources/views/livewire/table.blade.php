@@ -343,6 +343,7 @@
                                     'grid-row-light' => ! $groupsRows && ($index / $lightDarkStep) % 2 == 1,
                                     'grid-row--group-start' => $groupsRows && $position === 0,
                                     'grid-row--expandable' => $expandable,
+                                    'grid-row--toggle-only' => $expandable && ! $rowDetailOnClick,
                                     $rowClass => $rowClass !== '',
                                 ])
                                 role="row"
@@ -351,7 +352,7 @@
                                     data-row-version="{{ $this->rowVersion($row) }}"
                                     x-data="rowDetail()"
                                     x-bind:class="{ 'is-open': open }"
-                                    x-on:click="toggle($event)"
+                                    @if ($rowDetailOnClick) x-on:click="toggle($event)" @endif
                                 @endif
                             >
                                 @foreach($viewAttributes as $column => $trans)

@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `rowDetailOnClick` of the table; with `false` a row's detail opens only by its toggle, not by a click anywhere on the row.
+
 ## [10.7.0] - 2026-12-27
 
 _Stable release based on [10.7.0-rc.1]._
