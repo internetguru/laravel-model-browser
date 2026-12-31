@@ -1846,6 +1846,19 @@ class BaseModelBrowser extends Component
             : $this->perPageMax;
     }
 
+    /** The last page safe mode opens, which may not be the last one there is. */
+    public function endsAtSafeDepth(): bool
+    {
+        return SafeMode::active()
+            && $this->skip + $this->pageSize() >= $this->deepestRow()
+            && $this->rows()->count() >= $this->pageSize();
+    }
+
+    public function deepestRow(): int
+    {
+        return SafeMode::active() ? max($this->pageSize(), (int) config('model-browser.safe_max_depth')) : PHP_INT_MAX;
+    }
+
     private function pageSize(): int
     {
         return min($this->pageSizeLimit(), $this->perPage);
@@ -2451,7 +2464,7 @@ class BaseModelBrowser extends Component
         $query = $this->buildFilteredSortedQuery();
 
         $pageSize = $this->pageSize();
-        $deepest = SafeMode::active() ? max($pageSize, (int) config('model-browser.safe_max_depth')) : PHP_INT_MAX;
+        $deepest = $this->deepestRow();
 
         // Clamp skip to a valid page boundary and derive page number
         $this->skip = max(0, intdiv(min($this->skip, $deepest - 1), $pageSize) * $pageSize);

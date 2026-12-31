@@ -78,7 +78,9 @@ class SafeModeTest extends TestCase
         $this->assertCount(4, $component->instance()->rows()->items());
         $this->assertTrue($component->instance()->rows()->hasMorePages());
 
-        $component->call('nextPage')->assertSet('skip', 4);
+        $component->assertDontSeeHtml('mb-safe-depth');
+
+        $component->call('nextPage')->assertSet('skip', 4)->assertSeeHtml('mb-safe-depth');
         $this->assertCount(4, $component->instance()->rows()->items());
         $this->assertFalse($component->instance()->rows()->hasMorePages());
 

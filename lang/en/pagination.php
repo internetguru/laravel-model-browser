@@ -9,5 +9,6 @@ return [
     'show' => 'show',
     'results' => 'results',
     'load-more' => 'Load more results',
+    'safe-depth' => 'Safe mode shows only the first :max rows. Use filters to reach the rest.',
 
 ];
