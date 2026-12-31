@@ -57,17 +57,24 @@ class SafeModeTest extends TestCase
             ->post(route('model-browser.download-csv'), ['snapshot' => json_encode($component->snapshot)])
             ->assertForbidden()
             ->assertSee(__('model-browser::global.download-csv.paused'));
-        $this->browser()->assertDontSeeHtml('download()');
+        $this->browser()->assertDontSeeHtml('x-on:click="download()"')
+            ->assertSeeHtml('data-bs-title="' . __('model-browser::global.download-csv.paused') . '"');
     }
 
-    public function test_statistics_are_neither_offered_nor_computed()
+    public function test_statistics_are_grayed_out_and_not_computed()
     {
         $this->setSafeMode();
 
         $this->browser()
-            ->assertDontSeeHtml('model-browser__stats-toggle')
+            ->assertSeeHtml('data-bs-title="' . __('model-browser::global.stats.paused') . '"')
+            ->assertDontSeeHtml('mb-load-stats')
             ->call('loadTotalStats')
             ->assertSet('stats', null);
+    }
+
+    public function test_nothing_is_grayed_out_outside_safe_mode()
+    {
+        $this->browser()->assertDontSeeHtml('ig-inactive')->assertSeeHtml('mb-load-stats');
     }
 
     public function test_pages_are_smaller_and_paging_ends_at_the_deepest_row()

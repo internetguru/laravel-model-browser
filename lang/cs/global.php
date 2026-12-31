@@ -45,6 +45,7 @@ return [
     ],
     'stats' => [
         'title' => 'Statistiky sloupce',
+        'paused' => 'Statistiky sloupců jsou v bezpečném režimu pozastavené.',
         'limit-exceeded' => 'Pro zobrazení statistik omezte filtry počet výsledků pod :limit.',
         'copy' => 'Kopírovat',
         'copied' => 'Zkopírováno',

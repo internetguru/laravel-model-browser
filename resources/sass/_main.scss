@@ -497,6 +497,11 @@ $notice-max-width: 28em !default;
             color: var(--bs-gray-900, #212529);
         }
 
+        // Fainter than the grey of statistics not loaded yet
+        &.ig-inactive svg {
+            opacity: 0.5;
+        }
+
         &--ready {
             color: var(--bs-link-color, #0d6efd);
 
