@@ -23,6 +23,7 @@ return [
         'range-date-from' => ':label nejdříve',
         'range-date-to' => ':label nejpozději',
         'invalid-date' => 'Zadejte datum, např. 2026-10-15, 2026-10, 2026 nebo 3 days ago.',
+        'free-text-paused' => 'Fulltextové vyhledávání je v bezpečném režimu pozastavené. Použijte filtry.',
     ],
     'sort' => [
         'by' => 'Řadit podle',
@@ -84,5 +85,6 @@ return [
         'confirm-filter' => 'Pozor, data jsou filtrována. Opravdu chcete stáhnout pouze filtrovaná data?',
         'limit-exceeded' => 'Export je omezen na :limit řádků. Omezte výsledky pomocí filtrů.',
         'confirm-limit' => 'Exportuje se pouze prvních :limit z :total řádků. Pokračovat?',
+        'paused' => 'Exporty jsou v bezpečném režimu pozastavené.',
     ],
 ];

@@ -41,6 +41,7 @@ Livewire lists of Eloquent models as a table or cards, with Gmail-style search, 
 - A `number` or `date` filter takes a range: `price:1000..2000`, `price:..1000`, `price:1000..`, or `price:1000` for exactly that value. A date bound spans the period it names: `created:2026` is the year, `created:2026-10` the month, `created:"3 days ago"` that day. Both bounds must hold for the same related row. Never define a pair of separate from/to filters.
 - A filter without `column`/`columns` is not applied automatically. Read it in the model's summary method through the `HasModelBrowserFilters` trait, with `getModelBrowserFilterRange()` for the bounds of a range; the model's `$modelBrowserFilterSessionKey` must equal the component's `filterSessionKey`.
 - The search syntax is `name:john`, `name:"John Doe"`, free text over the string filters, and a bare `name:` (or `name:""`) for rows with no value. The active query lives in the `q` URL parameter, so a list can be linked to with a filter applied.
+- In laravel-common's safe mode a list ignores free text, offers no statistics or CSV export and limits paging; filters keep working.
 
 ## Views and assets
 

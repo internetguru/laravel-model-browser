@@ -23,6 +23,7 @@ return [
         'range-date-from' => ':label tidligst',
         'range-date-to' => ':label senest',
         'invalid-date' => 'Angiv en dato som 2026-10-15, 2026-10, 2026 eller 3 days ago.',
+        'free-text-paused' => 'Fritekstsøgning er sat på pause i sikker tilstand. Brug filtre.',
     ],
     'sort' => [
         'by' => 'Sorter efter',
@@ -84,5 +85,6 @@ return [
         'confirm-filter' => 'Advarsel, elementer er filtreret. Vil du virkelig kun downloade filtrerede data?',
         'limit-exceeded' => 'Eksport er begrænset til :limit rækker. Indsnævr resultaterne med filtre.',
         'confirm-limit' => 'Kun de første :limit af :total rækker eksporteres. Fortsæt?',
+        'paused' => 'Eksport er sat på pause i sikker tilstand.',
     ],
 ];

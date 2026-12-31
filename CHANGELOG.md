@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [10.10.0] - 2026-12-30
+
+_Stable release based on [10.10.0-rc.1]._
+
+## [10.10.0-rc.1] - 2026-12-30
+
+### Added
+
+- In laravel-common's safe mode a list ignores full text and says so, offers no column statistics or CSV export, and ends paging at 50 rows a page and 1000 rows in total (`safe_per_page_max`, `safe_max_depth`). Filters keep working.
+
+### Changed
+
+- Require laravel-common `^15.1`.
+
 ## [10.9.0] - 2026-12-30
 
 _Stable release based on [10.9.0-rc.1]._
@@ -1337,6 +1351,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.10.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.9.0...v10.10.0
+[10.10.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.9.0...staging
 [10.9.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.8.0...v10.9.0
 [10.9.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.8.0...staging
 [10.8.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.7.0...v10.8.0
