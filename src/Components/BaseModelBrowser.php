@@ -1851,7 +1851,7 @@ class BaseModelBrowser extends Component
     {
         return SafeMode::active()
             && $this->skip + $this->pageSize() >= $this->deepestRow()
-            && $this->rows()->count() >= $this->pageSize();
+            && $this->rows->count() >= $this->pageSize();
     }
 
     public function deepestRow(): int

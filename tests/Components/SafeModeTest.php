@@ -4,6 +4,7 @@ namespace Tests\Components;
 
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Support\Facades\DB;
 use Internetguru\ModelBrowser\Components\TableModelBrowser;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -87,5 +88,17 @@ class SafeModeTest extends TestCase
         $component->set('skip', 100000)->assertSet('skip', 4);
         $component->call('loadMore')->assertSet('extraRows', 0);
         $component->call('previousPage')->assertSet('skip', 0);
+    }
+
+    public function test_the_notice_about_the_deepest_row_reads_the_page_once()
+    {
+        config(['model-browser.safe_per_page_max' => 4, 'model-browser.safe_max_depth' => 4]);
+        $this->setSafeMode();
+        DB::enableQueryLog();
+
+        $this->browser()->assertSeeHtml('mb-safe-depth');
+
+        $pages = array_filter(DB::getQueryLog(), fn (array $query) => str_starts_with($query['query'], 'select * from "users"'));
+        $this->assertCount(1, $pages);
     }
 }
