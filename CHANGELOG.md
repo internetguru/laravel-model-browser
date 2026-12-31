@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- In safe mode the column statistics and the CSV export stay in place, grayed out, and tell the reason in a tooltip.
+- Require laravel-common `^15.2`.
+
 ## [10.10.0] - 2026-12-30
 
 _Stable release based on [10.10.0-rc.1]._
@@ -1351,6 +1358,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-model-browser/compare/staging...dev
 [10.10.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.9.0...v10.10.0
 [10.10.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.9.0...staging
 [10.9.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.8.0...v10.9.0

@@ -45,6 +45,7 @@ return [
     ],
     'stats' => [
         'title' => 'Kolonnestatistik',
+        'paused' => 'Kolonnestatistik er sat på pause i sikker tilstand.',
         'limit-exceeded' => 'Reducér antallet af resultater under :limit med filtre for at vise statistik.',
         'copy' => 'Kopiér',
         'copied' => 'Kopieret',

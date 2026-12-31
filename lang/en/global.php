@@ -45,6 +45,7 @@ return [
     ],
     'stats' => [
         'title' => 'Column statistics',
+        'paused' => 'Column statistics are paused in safe mode.',
         'limit-exceeded' => 'To show stats, reduce results below :limit using filters.',
         'copy' => 'Copy',
         'copied' => 'Copied',
