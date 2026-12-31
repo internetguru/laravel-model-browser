@@ -23,6 +23,7 @@ return [
         'range-date-from' => ':label since',
         'range-date-to' => ':label until',
         'invalid-date' => 'Enter a date such as 2026-10-15, 2026-10, 2026 or 3 days ago.',
+        'free-text-paused' => 'Full-text search is paused in safe mode. Use filters.',
     ],
     'sort' => [
         'by' => 'Sort by',
@@ -84,5 +85,6 @@ return [
         'confirm-filter' => 'Warning, items are filtered. Do you really want to download only filtered data?',
         'limit-exceeded' => 'Export is limited to :limit rows. Narrow the results using filters.',
         'confirm-limit' => 'Only the first :limit of :total rows will be exported. Continue?',
+        'paused' => 'Exports are paused in safe mode.',
     ],
 ];

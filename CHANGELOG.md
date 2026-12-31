@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- In laravel-common's safe mode a list ignores full text and says so, offers no column statistics or CSV export, and ends paging at 50 rows a page and 1000 rows in total (`safe_per_page_max`, `safe_max_depth`). Filters keep working.
+
+### Changed
+
+- Require laravel-common `^15.1`.
+
 ## [10.9.0] - 2026-12-30
 
 _Stable release based on [10.9.0-rc.1]._

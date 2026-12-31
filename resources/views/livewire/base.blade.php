@@ -1,5 +1,5 @@
 <div class="model-browser model-browser-base">
-    <x-model-browser::filters :$filterConfig :$filterValues :$searchQuery :search-name="$this->searchInputName()" />
+    <x-model-browser::filters :$filterConfig :$filterValues :$searchQuery :search-name="$this->searchInputName()" :free-text-ignored="$this->ignoresFreeText()" />
 
     <x-model-browser::pagination :data="$this->rows" :$skip>
         <x-slot:count>

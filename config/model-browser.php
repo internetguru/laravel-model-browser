@@ -76,4 +76,19 @@ return [
 
     'fullscreen' => true,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Safe Mode
+    |--------------------------------------------------------------------------
+    |
+    | In laravel-common's safe mode a list also stops full-text search, column
+    | statistics and CSV exports. A page then holds at most `safe_per_page_max`
+    | rows, and paging ends after `safe_max_depth` rows; filters reach the rest.
+    |
+    */
+
+    'safe_per_page_max' => 50,
+
+    'safe_max_depth' => 1000,
+
 ];

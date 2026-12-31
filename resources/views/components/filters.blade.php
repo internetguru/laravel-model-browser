@@ -1,4 +1,4 @@
-@props(['filterConfig', 'filterValues', 'searchQuery' => '', 'searchName' => 'mb-search', 'placeholder' => null, 'submitIcon' => 'fa-magnifying-glass'])
+@props(['filterConfig', 'filterValues', 'searchQuery' => '', 'searchName' => 'mb-search', 'placeholder' => null, 'submitIcon' => 'fa-magnifying-glass', 'freeTextIgnored' => false])
 
 @php
     $urlParams = collect($filterConfig)->pluck('url')->filter()->values()->toArray();
@@ -74,6 +74,10 @@
                 </div>
             @endif --}}
         </div>
+
+        @if ($freeTextIgnored)
+            <p class="mt-2 mb-0" role="status" data-testid="mb-free-text-ignored">@lang('model-browser::global.filters.free-text-paused')</p>
+        @endif
 
         {{-- Filter fields - overlay --}}
         <div
