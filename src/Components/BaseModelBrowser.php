@@ -27,6 +27,8 @@ use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelCommon\Contracts\HasLabel;
+use InternetGuru\LaravelCommon\Exceptions\ShownHttpException;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelCommon\Support\Sanitizer;
 use InternetGuru\LaravelCommon\Traits\WatchesForChanges;
 use Internetguru\ModelBrowser\Exceptions\QueryTimeoutException;
@@ -1067,7 +1069,7 @@ class BaseModelBrowser extends Component
 
         return $limit > 0
             && $this->totalCount !== null
-            && $this->statsAttributes
+            && $this->shownStatsAttributes()
             && $this->stats === null
             && ! $this->statsOverLimit
             && $this->totalCount <= $limit;
@@ -1094,7 +1096,7 @@ class BaseModelBrowser extends Component
             }
         }
 
-        if ($this->stats === null && ! $this->statsOverLimit) {
+        if ($this->stats === null && ! $this->statsOverLimit && ! SafeMode::active()) {
             $cached = Cache::get($this->statsCacheKey());
 
             if (is_array($cached) && $cached['query'] === $searchQuery) {
@@ -1102,6 +1104,21 @@ class BaseModelBrowser extends Component
                 $this->statsOverLimit = $cached['overLimit'];
             }
         }
+    }
+
+    /**
+     * @return array<string> the summarized columns; none in safe mode, as summarizing reads the whole result
+     */
+    public function shownStatsAttributes(): array
+    {
+        return SafeMode::active() ? [] : $this->statsAttributes;
+    }
+
+    // Safe mode ignores the text rather than deleting it, so that it works again afterwards
+    public function ignoresFreeText(): bool
+    {
+        return SafeMode::active()
+            && array_filter($this->parseSearchTerms($this->effectiveSearchQuery()), fn (array $term) => $term['key'] === null) !== [];
     }
 
     protected function totalCountCacheKey(): string
@@ -1131,7 +1148,7 @@ class BaseModelBrowser extends Component
         $this->statsOverLimit = false;
         $this->statsTimedOut = false;
 
-        if (empty($this->statsAttributes)) {
+        if ($this->shownStatsAttributes() === []) {
             return;
         }
 
@@ -1752,13 +1769,13 @@ class BaseModelBrowser extends Component
     public function previousPage(): void
     {
         $this->extraRows = 0;
-        $this->skip = max(0, $this->skip - $this->perPage);
+        $this->skip = max(0, $this->skip - $this->pageSize());
     }
 
     public function nextPage(): void
     {
         $this->extraRows = 0;
-        $this->skip += $this->perPage;
+        $this->skip += $this->pageSize();
     }
 
     public function resetPage(): void
@@ -1809,7 +1826,7 @@ class BaseModelBrowser extends Component
     public function loadMore(): void
     {
         $this->extraRows = max(0, min(
-            $this->perPageMax - $this->perPage,
+            $this->pageSizeLimit() - $this->pageSize(),
             $this->extraRows + self::PER_PAGE_STEP,
         ));
     }
@@ -1819,7 +1836,32 @@ class BaseModelBrowser extends Component
      */
     public function windowSize(): int
     {
-        return min($this->perPageMax, $this->perPage + $this->extraRows);
+        return min($this->pageSizeLimit(), $this->pageSize() + $this->extraRows);
+    }
+
+    public function pageSizeLimit(): int
+    {
+        return SafeMode::active()
+            ? min($this->perPageMax, max(self::PER_PAGE_MIN, (int) config('model-browser.safe_per_page_max')))
+            : $this->perPageMax;
+    }
+
+    /** The last page safe mode opens, which may not be the last one there is. */
+    public function endsAtSafeDepth(): bool
+    {
+        return SafeMode::active()
+            && $this->skip + $this->pageSize() >= $this->deepestRow()
+            && $this->rows->count() >= $this->pageSize();
+    }
+
+    public function deepestRow(): int
+    {
+        return SafeMode::active() ? max($this->pageSize(), (int) config('model-browser.safe_max_depth')) : PHP_INT_MAX;
+    }
+
+    private function pageSize(): int
+    {
+        return min($this->pageSizeLimit(), $this->perPage);
     }
 
     /**
@@ -1888,6 +1930,10 @@ class BaseModelBrowser extends Component
     #[Renderless]
     public function downloadCsv(bool $truncate = false): StreamedResponse
     {
+        if (SafeMode::active()) {
+            throw new ShownHttpException(403, (string) __('model-browser::global.download-csv.paused'));
+        }
+
         $exportName = $this->generateExportFilename();
         $columns = $this->exportColumns();
         $headers = array_values($columns);
@@ -2021,6 +2067,9 @@ class BaseModelBrowser extends Component
         // All terms are AND'd together
         foreach ($terms as $term) {
             if ($term['key'] === null) {
+                if (SafeMode::active()) {
+                    continue;
+                }
                 // Free text → OR across searchable columns (match any), AND'd with other terms
                 if (empty($searchableColumns)) {
                     continue;
@@ -2414,15 +2463,20 @@ class BaseModelBrowser extends Component
     {
         $query = $this->buildFilteredSortedQuery();
 
+        $pageSize = $this->pageSize();
+        $deepest = $this->deepestRow();
+
         // Clamp skip to a valid page boundary and derive page number
-        $this->skip = max(0, intdiv($this->skip, $this->perPage) * $this->perPage);
-        $page = intdiv($this->skip, $this->perPage) + 1;
+        $this->skip = max(0, intdiv(min($this->skip, $deepest - 1), $pageSize) * $pageSize);
+        $page = intdiv($this->skip, $pageSize) + 1;
         $window = $this->windowSize();
+        // Without the row beyond the window the page looks like the last one
+        $lookahead = $this->skip + $pageSize < $deepest ? 1 : 0;
 
         Paginator::defaultSimpleView($this->paginationSimpleView());
 
         try {
-            $rows = $this->runWithinTimeout($query->skip($this->skip)->take($window + 1), fn (Builder $query) => $query->get());
+            $rows = $this->runWithinTimeout($query->skip($this->skip)->take($window + $lookahead), fn (Builder $query) => $query->get());
         } catch (QueryTimeoutException) {
             $this->rowsTimedOut = true;
             $rows = new Collection;

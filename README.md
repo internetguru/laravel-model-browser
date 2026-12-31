@@ -688,6 +688,17 @@ In this example:
 - **Query timeout** — On SQLite, the rows, the count and the statistics stop querying after the `model-browser.query_timeout` config value (10 seconds; `0` turns it off). The list then reads *"The search took too long. Narrow it down with more specific words or filters."*, the count shows `?`, the statistics menu says the same and loads again when reopened, and the CSV button offers the export of the first `exportLimit` rows, instead of the request ending in PHP's fatal time limit. Each timeout is logged as a warning. Keep the value below `max_execution_time`; the CSV export is not limited.
 - **Deferred count** — The total result count is the `of 176` half of the pagination line and is loaded inside a dedicated Livewire 4 [island](https://livewire.laravel.com/docs/4.x/islands), passed into the pagination component as its `count` slot. The table renders immediately from the `rows()` computed property; the count fills in (and refreshes on filter changes) without ever re-running the data query.
 
+## Safe Mode
+
+While laravel-common's safe mode is on, every list, for every user:
+
+- ignores free text in the search query, also one in the `q` parameter, and says so under the search bar; the text stays there and works again afterwards,
+- keeps its filters, also as `name:john` in the search bar,
+- offers no column statistics and no CSV export; the export endpoint answers 403,
+- holds at most `model-browser.safe_per_page_max` rows a page (50) and pages through the first `model-browser.safe_max_depth` rows (1000).
+
+An application overriding `components/filters.blade.php` adds the `freeTextIgnored` prop and its notice.
+
 ## Column Statistics
 
 Every column in `statsAttributes` (all of them by default) carries an icon at the right edge of its header opening a menu of statistics. It takes no room from the column's name, so a narrow column does not break the name mid-word, and it sits in a box of a fixed size, so the column does not change with the icon. The menu is kept within the visible part of the screen, and headed by the list's `title` and the column's name. Its first part applies to every column:

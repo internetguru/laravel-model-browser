@@ -183,7 +183,7 @@
             </div>
         @endif
 
-        <x-model-browser::filters :$filterConfig :$filterValues :$searchQuery :search-name="$this->searchInputName()" />
+        <x-model-browser::filters :$filterConfig :$filterValues :$searchQuery :search-name="$this->searchInputName()" :free-text-ignored="$this->ignoresFreeText()" />
 
         <x-model-browser::pagination :data="$this->rows" :$skip>
             <x-slot:count>
@@ -240,6 +240,9 @@
                             a load already on its way or done is not repeated.
                         --}}
                         @island(name: 'stats', always: true)
+                            @php
+                                $statsAttributes = $this->shownStatsAttributes();
+                            @endphp
                             @if ($statsAttributes)
                                 <span
                                     style="display: none;"

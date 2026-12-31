@@ -38,3 +38,6 @@
         @endif
     </div>
 </nav>
+@if ($this->endsAtSafeDepth())
+    <p class="text-end" role="status" data-testid="mb-safe-depth">@lang('model-browser::pagination.safe-depth', ['max' => Illuminate\Support\Number::format($this->deepestRow())])</p>
+@endif
