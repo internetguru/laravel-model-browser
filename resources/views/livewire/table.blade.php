@@ -240,10 +240,7 @@
                             a load already on its way or done is not repeated.
                         --}}
                         @island(name: 'stats', always: true)
-                            @php
-                                $statsAttributes = $this->shownStatsAttributes();
-                            @endphp
-                            @if ($statsAttributes)
+                            @if ($this->shownStatsAttributes())
                                 <span
                                     style="display: none;"
                                     x-data="{ loading: false }"
@@ -302,6 +299,7 @@
                                                 :over-limit="$statsOverLimit"
                                                 :timed-out="$statsTimedOut"
                                                 :limit="$statsLimit"
+                                                :inactive="$this->shownStatsAttributes() ? null : __('model-browser::global.stats.paused')"
                                             />
                                         @endif
                                     </span>

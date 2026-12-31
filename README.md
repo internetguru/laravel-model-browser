@@ -694,7 +694,7 @@ While laravel-common's safe mode is on, every list, for every user:
 
 - ignores free text in the search query, also one in the `q` parameter, and says so under the search bar; the text stays there and works again afterwards,
 - keeps its filters, also as `name:john` in the search bar,
-- offers no column statistics and no CSV export; the export endpoint answers 403,
+- grays out the column statistics and the CSV export, with the reason in a tooltip; the export endpoint answers 403,
 - holds at most `model-browser.safe_per_page_max` rows a page (50) and pages through the first `model-browser.safe_max_depth` rows (1000).
 
 An application overriding `components/filters.blade.php` adds the `freeTextIgnored` prop and its notice.

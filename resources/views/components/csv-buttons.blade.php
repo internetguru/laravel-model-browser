@@ -6,6 +6,7 @@
     server, which is how the spinner knows the download has started.
 --}}
 @props(['list' => null, 'exportLimit' => (int) config('model-browser.export_limit'), 'menu' => false])
+@php($pausedHint = \InternetGuru\LaravelCommon\Support\SafeMode::active() ? __('model-browser::global.download-csv.paused') : null)
 <div
     @if (! $menu)
         class="d-flex justify-content-center d-none"
@@ -76,7 +77,11 @@
         Over the export limit the label shows the number of rows the download
         holds; the confirm in download() adds the total.
     --}}
-    @if ($menu)
+    @if ($pausedHint)
+        <x-ig::inactive :hint="$pausedHint" :class="$menu ? 'text-nowrap' : 'btn btn-icon btn-white btn-shadow'">
+            <span class="pe-2"><x-ig::icon name="fa-solid fa-fw fa-download" /></span>@lang($menu ? 'model-browser::global.download-csv.menu' : 'model-browser::global.download-csv.label')
+        </x-ig::inactive>
+    @elseif ($menu)
         <a
             href="javascript:void(0)"
             class="text-nowrap link-ico"
