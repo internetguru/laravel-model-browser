@@ -78,7 +78,7 @@
         holds; the confirm in download() adds the total.
     --}}
     @if ($pausedHint)
-        <x-ig::inactive :hint="$pausedHint" :class="$menu ? 'text-nowrap' : 'btn btn-icon btn-white btn-shadow'">
+        <x-ig::inactive :hint="$pausedHint" :class="$menu ? 'text-nowrap pe-1' : 'btn btn-icon btn-white btn-shadow'">
             <span class="pe-2"><x-ig::icon name="fa-solid fa-fw fa-download" /></span>@lang($menu ? 'model-browser::global.download-csv.menu' : 'model-browser::global.download-csv.label')
         </x-ig::inactive>
     @elseif ($menu)

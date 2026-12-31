@@ -21,9 +21,9 @@
 @props(['modalId', 'label' => '', 'listTitle' => '', 'rows' => [], 'values' => ['message' => null, 'rows' => [], 'align' => 'start'], 'loaded' => false, 'overLimit' => false, 'timedOut' => false, 'limit' => 0, 'inactive' => null])
 
 @if ($inactive)
-    <div class="model-browser__stats">
-        <x-ig::inactive :hint="$inactive" class="model-browser__stats-toggle"><x-ig::icon name="fa-solid fa-chart-simple" /></x-ig::inactive>
-    </div>
+    <span class="model-browser__stats">
+        <x-ig::inactive :hint="$inactive" class="model-browser__stats-toggle"><x-ig::icon name="fa-solid fa-chart-simple" /><span class="visually-hidden">{{ trim(__('model-browser::global.stats.title') . ' — ' . strip_tags((string) $label), ' —') }}</span></x-ig::inactive>
+    </span>
 @else
 
 <span
