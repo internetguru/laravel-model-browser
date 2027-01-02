@@ -432,6 +432,39 @@
             </div>
         </div>
 
+        {{-- The table's horizontal scrollbar, kept at the bottom of the window while the table is in sight --}}
+        <div
+            wire:ignore
+            class="mb-scrollbar"
+            aria-hidden="true"
+            tabindex="-1"
+            x-init="
+                const table = $el.previousElementSibling;
+                const fit = () => {
+                    const style = getComputedStyle(table);
+                    const scrolls = style.overflowX !== 'visible' && table.scrollWidth > table.clientWidth;
+                    $el.style.margin = `-${style.marginBottom} ${style.marginRight} ${style.marginBottom} ${style.marginLeft}`;
+                    $el.firstElementChild.style.width = scrolls ? `${table.scrollWidth}px` : 0;
+                    $el.scrollLeft = table.scrollLeft;
+                };
+                const observer = new ResizeObserver(fit);
+                observer.observe(table);
+                observer.observe(table.firstElementChild);
+                // The event of a scroll made here comes a frame late: answered, it would pull the dragged one back
+                const sent = new Map();
+                const lead = (from, to) => from.addEventListener('scroll', () => {
+                    const echo = Math.abs(from.scrollLeft - sent.get(from)) < 1;
+                    sent.delete(from);
+                    if (!echo) {
+                        to.scrollLeft = from.scrollLeft;
+                        sent.set(to, to.scrollLeft);
+                    }
+                }, { passive: true });
+                lead(table, $el);
+                lead($el, table);
+            "
+        ><div></div></div>
+
         <x-model-browser::load-more :data="$this->rows" />
 
         <div class="model-browser__no-print d-flex justify-content-center align-items-start flex-wrap mt-3 gap-3">
