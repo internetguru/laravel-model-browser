@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A table wider than its place keeps its horizontal scrollbar at the bottom of the window, so it is at hand in the middle of a long list too.
+
 ## [10.11.0] - 2026-12-31
 
 _Stable release based on [10.11.0-rc.1]._
