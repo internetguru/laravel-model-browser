@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [10.12.0] - 2027-01-01
+
+_Stable release based on [10.12.0-rc.1]._
+
+## [10.12.0-rc.1] - 2027-01-01
+
+### Added
+
+- A table wider than its place keeps its horizontal scrollbar at the bottom of the window, so it is at hand in the middle of a long list too.
+
 ## [10.11.0] - 2026-12-31
 
 _Stable release based on [10.11.0-rc.1]._
@@ -1362,6 +1372,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.12.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.11.0...v10.12.0
+[10.12.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.11.0...staging
 [10.11.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.10.0...v10.11.0
 [10.11.0-rc.1]: https://github.com/internetguru/laravel-model-browser/compare/v10.10.0...staging
 [10.10.0]: https://github.com/internetguru/laravel-model-browser/compare/v10.9.0...v10.10.0

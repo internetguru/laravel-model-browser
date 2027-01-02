@@ -680,6 +680,43 @@ $notice-max-width: 28em !default;
     margin-inline: auto;
 }
 
+// The table's own scrollbar is at its very end, often far below the window: this one stands in for it.
+// Touch screens scroll by swiping and need neither.
+.mb-scrollbar {
+    display: none;
+}
+
+@media screen and (pointer: fine) {
+    .model-browser-table .table-responsive {
+        scrollbar-width: none;
+        will-change: scroll-position;
+    }
+
+    .mb-scrollbar {
+        display: block;
+        position: sticky;
+        bottom: 0;
+        // Above an application's sticky header or column
+        z-index: 5;
+        overflow-x: auto;
+
+        > div {
+            height: 1px;
+        }
+
+        // Styled, it stays in sight on macOS too
+        &::-webkit-scrollbar {
+            height: 0.75rem;
+            background: #f1f3f5;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 0.375rem;
+            background: #868e96;
+        }
+    }
+}
+
 // Printed, the grid is a table whose header repeats on every page
 @media print {
     .model-browser-table {
